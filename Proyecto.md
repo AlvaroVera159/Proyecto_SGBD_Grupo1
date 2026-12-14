@@ -239,212 +239,339 @@ Finalmente, se concluye que una solución para el sector agropecuario debe ser a
 | **RF-09** | Registro de Ventas | El sistema debe contar con un módulo transaccional para registrar las ventas finales de los animales y cultivos. |
 | **RF-10** | Gestión de Accesos | El sistema debe incluir un módulo para la administración de usuarios y roles con permisos específicos (administrador, operarios de campo, veterinarios). |
 | **RF-11** | Módulo Multiempresa | El software debe contar con aislamiento de datos por cuenta (multi-tenant) para que el empresario principal pueda comercializar licencias a otros criadores. |
+| **RF-12** | Gestión de Siniestros | El sistema debe mantener un catálogo de siniestros (heladas, sequías, granizadas, huaicos, plagas, epizootias, entre otros) y el historial de los eventos ocurridos en cada empresa, registrando qué parcelas, cultivos, corrales, lotes o animales afectó, el porcentaje de daño y la pérdida estimada. |
+| **RF-13** | Registro de Incidencias | El sistema debe permitir reportar incidencias operativas (fallas de riego, daños de infraestructura, ingreso de depredadores, entre otras), asignarles un responsable y una prioridad, y registrar su solución y fecha de cierre. |
+| **RF-14** | Alertas y Reporte Diario | El sistema debe procesar automáticamente los datos registrados para generar alertas (stock bajo, brotes sanitarios, siniestros, incidencias críticas, capacidad de corrales, partos próximos, actividades vencidas) y un reporte diario por empresa con su nivel de riesgo, para apoyar la toma de decisiones del productor. |
 
 ### 2.2.2. Requisitos No Funcionales
 
 | Código | Nombre | Descripción |
 | :--- | :--- | :--- |
-| **RNF-01** | Rendimiento | El sistema debe procesar las consultas de los reportes de producción (cruces entre parcelas, animales e insumos) y renderizar la información en pantalla en un tiempo máximo de 1 s egundobajo condiciones de carga normal. |
+| **RNF-01** | Rendimiento | El sistema debe procesar las consultas de los reportes de producción (cruces entre parcelas, animales e insumos) y mostrar la información en pantalla en un tiempo máximo de 1 segundo bajo condiciones de carga normal. |
 | **RNF-02** | Integridad de Datos | Se debe garantizar la coherencia estricta entre animales, parcelas y su historial, sin redundancias. |
 | **RNF-03** | Usabilidad | La interfaz debe ser intuitiva y guiada, permitiendo que operarios de campo sin experiencia tecnológica avanzada registren insumos o tareas. |
 | **RNF-04** | Adaptabilidad | Las vistas del sistema deben renderizarse y funcionar correctamente en los dispositivos disponibles. |
 | **RNF-05** | Seguridad de Acceso | El sistema debe encriptar las credenciales de los usuarios y bloquear el acceso a módulos no autorizados según el rol asignado. |
 | **RNF-06** | Respaldo de Información | El sistema debe ejecutar copias de seguridad (backups) automáticas de manera diaria para salvaguardar todos los registros operativos y comerciales de las granjas. |
 | **RNF-07** | Escalabilidad | La arquitectura backend y de base de datos debe soportar el crecimiento continuo del esquema multiempresa sin que el tiempo de respuesta de las consultas supere los 2 segundos. |
+| **RNF-08** | Procesamiento Automático | Las reglas de negocio que dependen de varias tablas deben validarse en la propia base de datos (restricciones y triggers), de modo que ningún registro incoherente pueda guardarse aunque provenga de otra aplicación. |
+
+### 2.2.3. Reglas de Negocio
+
+Cada regla de negocio se implementa en la base de datos mediante una restricción (`CHECK`, `UNIQUE`, `FOREIGN KEY`), un trigger o un procedimiento almacenado. Los scripts se describen en la sección 4.3.
+
+| Código | Regla de negocio | Implementación en la base de datos |
+| :--- | :--- | :--- |
+| **RN-01** | Cada empresa solo puede ver y modificar sus propios datos, y ningún registro puede relacionar datos de dos empresas distintas. | Columna `id_empresa`, llaves foráneas compuestas `(id_empresa, id_x)`, validaciones en los triggers y seguridad a nivel de fila (`seguridad.Politica_Multiempresa`) |
+| **RN-02** | Un usuario del sistema corresponde como máximo a un trabajador, y un trabajador tiene como máximo una cuenta de usuario. | Índice único filtrado `UX_Usuario_Trabajador` |
+| **RN-03** | El RUC tiene 11 dígitos y el DNI 8 dígitos; los documentos, correos, nombres de usuario y códigos no se repiten dentro de una empresa. | `CHECK` de formato y restricciones `UNIQUE` |
+| **RN-04** | Una labor no puede registrarse con fecha anterior al ingreso del trabajador ni superar 24 horas, y el trabajador y la labor deben ser de la misma empresa. | `CHECK` de horas y `trg_RegistroLabor_Validar` |
+| **RN-05** | Una actividad planificada cuya fecha pasó sin completarse se marca como vencida y se alerta. | `sp_Generar_Alertas_Programadas` |
+| **RN-06** | El área sembrada de un ciclo no puede superar el tamaño de la parcela, y la suma de los ciclos en curso de una parcela tampoco. | `trg_CicloSiembra_Validar` |
+| **RN-07** | Una parcela está "En uso" mientras tenga algún ciclo en curso y "Disponible" en caso contrario (salvo que esté inactiva). | `trg_CicloSiembra_Validar` |
+| **RN-08** | Un ciclo en curso no tiene fecha de fin real; un ciclo finalizado, cancelado o siniestrado sí la tiene. Si un ciclo supera su fecha de fin esperada, se alerta. | `CHECK CK_CicloSiembra_EstadoFecha` y `sp_Generar_Alertas_Programadas` |
+| **RN-09** | La cosecha se registra en kg, t o sacos y con una calidad de Primera, Segunda, Tercera o Descarte. | `CHECK` de unidad y calidad |
+| **RN-10** | El padre de un animal debe ser macho y la madre hembra, ambos de la misma especie que la cría y nacidos antes que ella. | `CHECK` de autorreferencia y `trg_Animal_Validar` |
+| **RN-11** | Un animal vivo no tiene fecha ni causa de baja; un animal muerto, vendido o descartado debe tener fecha de baja. | `CHECK CK_Animal_Baja` |
+| **RN-12** | Todo cambio de corral o de estado vital de un animal queda registrado con el valor anterior, el nuevo, la fecha y el usuario. | Trigger histórico `trg_Animal_Historial` |
+| **RN-13** | Si un corral supera su capacidad máxima (animales individuales más animales en lotes), se genera una alerta. | `trg_Animal_Validar` y `trg_LoteAnimal_Validar` |
+| **RN-14** | Un lote se crea con su cantidad actual igual a la inicial; después, la cantidad actual solo cambia con un movimiento de lote (muerte, venta, saca a reproductor o descarte), nunca queda negativa y el lote se cierra al llegar a cero. Un traslado cambia el corral del lote. | `CHECK`, `trg_LoteAnimal_Validar` y `trg_MovimientoLote_Aplicar` |
+| **RN-15** | Los movimientos de lote son un registro histórico: no se modifican ni se eliminan. | `trg_MovimientoLote_Inmutable` |
+| **RN-16** | Un pesaje por lote registra el peso promedio de una muestra e indica cuántos animales se pesaron; no se repite el pesaje de un mismo animal o lote en la misma fecha. | `CHECK CK_ControlPeso_Muestra` e índices únicos filtrados |
+| **RN-17** | Un empadre requiere un macho y una hembra vivos, de la misma especie y empresa; la fecha esperada de parto es la fecha del empadre más los días de gestación de la especie. | `trg_Empadre_Procesar` |
+| **RN-18** | Si el macho y la hembra de un empadre comparten un ancestro hasta la tercera generación (o uno es ancestro del otro), se genera una alerta crítica de consanguinidad. | `trg_Empadre_Procesar` (CTE recursiva) |
+| **RN-19** | Un parto debe ser posterior a su empadre y no puede registrarse si la gestación fue fallida; al registrarse, la gestación queda confirmada. Las crías de animales menores se asignan a un lote activo de la misma especie. | `trg_Parto_Procesar` |
+| **RN-20** | Un diagnóstico se hace a un animal o a un lote (brote), con una enfermedad propia de su especie y sin superar la cantidad de animales del lote. Un positivo de enfermedad grave o un brote en lote genera una alerta sanitaria. | `CHECK` de exclusividad y `trg_Diagnostico_Procesar` |
+| **RN-21** | Un tratamiento curativo indica la enfermedad tratada; si proviene de un diagnóstico, debe aplicarse al mismo animal o lote y a la misma enfermedad. | `CHECK` y `trg_Tratamiento_Validar` |
+| **RN-22** | La ración suministrada debe corresponder a la especie del animal o lote; si el alimento sale del almacén, lo consumido no puede superar lo que salió. | `trg_Consumo_Validar` |
+| **RN-23** | El stock de un insumo nunca puede ser negativo; cuando llega al stock mínimo se genera una alerta de reposición. | `trg_Kardex_ControlStock` |
+| **RN-24** | Un insumo aplicado en campo o en un tratamiento debe provenir de una salida de almacén de la misma empresa, sin exceder la cantidad que salió. | `trg_AplicacionInsumo_Validar` |
+| **RN-25** | El subtotal de cada línea de venta es la cantidad por el precio unitario, y el total de la venta es la suma de sus subtotales. | Columna calculada `subtotal` y `trg_DetalleVenta_RecalcularMonto` |
+| **RN-26** | Solo se vende un animal vivo, que pasa a estado "Vendido"; la venta de un lote descuenta los animales vendidos; no se vende más cosecha de la obtenida. | `trg_DetalleVenta_Procesar` |
+| **RN-27** | Las líneas de venta de animales o lotes no se modifican ni se eliminan una vez registradas. | `trg_DetalleVenta_Bloquear` |
+| **RN-28** | Todo siniestro registrado genera una alerta cuyo nivel depende de su severidad. | `trg_EventoSiniestro_Alerta` |
+| **RN-29** | Una afectación de siniestro corresponde a un solo elemento (parcela, ciclo, corral, lote o animal) de la misma empresa. Un ciclo con 100 % de daño queda "Siniestrado", un animal con 100 % de daño queda "Muerto" y la pérdida de animales de un lote se descuenta del lote. | `CHECK` de exclusividad y `trg_AfectacionSiniestro_Procesar` |
+| **RN-30** | Una incidencia cerrada debe tener fecha de cierre y solución; una incidencia crítica genera una alerta. | `CHECK` y `trg_Incidencia_Alerta` |
+| **RN-31** | Una alerta atendida registra la fecha de atención y el usuario que la atendió. | `CHECK` de la tabla `Alerta` |
+| **RN-32** | Cada día se genera un único reporte por empresa con sus indicadores y un nivel de riesgo (Alto, Medio o Bajo); se programa automáticamente. | `sp_Generar_Reporte_Diario`, `UNIQUE (id_empresa, fecha_reporte)` y tarea programada |
+| **RN-33** | Los partos esperados en los próximos 7 días generan una alerta de reproducción. | `sp_Generar_Alertas_Programadas` |
+
+### 2.2.4. Plataformas y Dispositivos
+
+| Componente | Plataforma | Uso |
+| :--- | :--- | :--- |
+| Base de datos relacional | Microsoft SQL Server 2022 (edición Express para desarrollo) | Datos transaccionales y reglas de negocio (capítulo 4) |
+| Base de datos no relacional | MongoDB | Información de estructura flexible (sección 3.4) |
+| Herramientas de administración | SQL Server Management Studio y MongoDB Compass | Desarrollo, consultas y medición de rendimiento |
+| Proceso diario | Programador de tareas de Windows con `sqlcmd` | Ejecución automática de las alertas programadas y el reporte diario |
+| Aplicación de oficina | Navegador web en computadora de escritorio o portátil | Administración, reportes y ventas |
+| Aplicación de campo | Navegador web adaptable en *smartphone* o *tablet* (Android) | Registro de labores, pesajes, alimentación, sanidad, siniestros e incidencias por los operarios (RNF-04) |
+
+### 2.2.5. Normativas Aplicables
+
+| Normativa | Aplicación en el sistema |
+| :--- | :--- |
+| **Ley N.° 29733, Ley de Protección de Datos Personales**, y su reglamento | La base guarda datos personales de trabajadores y clientes (DNI, teléfono, dirección). Se protegen con el aislamiento por empresa (RLS), el control de acceso por roles y el almacenamiento de contraseñas solo como *hash* (RNF-05). |
+| **Reglamento de Comprobantes de Pago de SUNAT** | Las ventas se registran con el tipo de comprobante (factura, boleta o recibo interno) y su número de serie y correlativo, que no se repite dentro de la empresa. |
+| **Decreto Legislativo N.° 1059, Ley General de Sanidad Agraria (SENASA)** | El historial sanitario (diagnósticos, tratamientos e insumos veterinarios aplicados) y la trazabilidad de los animales por arete, lote y movimientos permiten sustentar el control sanitario ante SENASA. |
+| **Ley N.° 29783, Ley de Seguridad y Salud en el Trabajo** | El módulo de incidencias registra los eventos ocurridos en la operación, su responsable y su solución, como apoyo al registro de incidentes del empleador. |
 
 # Capítulo III: DIseño de Base de Datos
 
 ## 3.1. Entidades
-En la siguiente tabla, se especifica las entidades identificadas en base a la entrevista presentada:
+En la siguiente tabla, se especifican las 41 entidades identificadas a partir de las entrevistas y de los requisitos de la sección 2.2, agrupadas por módulo:
 
-|Entidad|Descripción|
-|---|---|
-|Empresa|Entidad que almacena los datos de cada granja o empresa cliente|
-|Usuario|Entidad que identifica las credenciales de acceso|
-|Rol|Entidad que representa los niveles de acceso|
-|Usuario_Rol|Entidad que designa uno o más roles a un usuario|
-|Trabajador|Entidad que almacena los datos personales del personal de campo de cada empresa|
-|Tipo_Labor|Entidad que contiene el catálogo de tareas que se pueden realizar en la empresa|
-|Registro_Labor|Entidad que almacena el historial sobre qué trabajador hizo qué labor, en qué fecha y cuántas horas invirtió|
-|Parcela|Entidad que contiene las subdivisiones de tierra de la empresa|
-|Especie_Cultivo|Entidad que contiene el catálogo de lo que se siembra|
-|Ciclo_Siembra|Entidad que vincula Cultivo con Parcela con el rango de fechas esperado|
-|Cosecha|Entidad que almacena el registro del rendimiento final obtenido en el ciclo de siembre|
-|Especie_Animal|Entidad que cataloga las diferentes especies criadas en la granja (ej. Vacuno, Cuy, Ovino)|
-|Raza|Entidad que clasifica las razas específicas correspondientes a cada especie animal|
-|Corral|Entidad que representa la ubicación física (corrales o pozas) donde se alojan o agrupan los animales|
-|Animal|Entidad central que registra los datos individuales (arete, nacimiento) y las llaves de parentesco (padre y madre) para la genealogía|
-|Lote_Animal|Entidad que agrupa animales menores (como los cuyes) para gestionar su trazabilidad en bloque|
-|Control_Peso|Entidad que almacena el historial de pesaje y crecimiento de un animal o lote en fechas determinadas|
-|Empadre|Entidad que registra el cruce o monta entre un macho y una hembra, calculando la fecha esperada de parto|
-|Parto|Entidad que detalla los resultados de un empadre, registrando el número de crías vivas, muertas y complicaciones|
-|Enfermedad|Entidad que contiene el catálogo de enfermedades comunes|
-|Diagnostico|Entidad que almacena los diagnosticos hechos hacia un animal|
-|Tratamiento_Sanitario|Entidad que almacena el registro de la intervención aplicada a un animal o lote|
-|Racion_Dieta|Entidad que registra las fórmula o combinaciones de alimento preparadas para distintas etapas|
-|Consumo_Alimentacion|Entidad que contiene la cantidad exacta de ración asignada a un animal, lote o corral por día|
-|Categoria_Insumo|Entidad que clasifica los tipos de productos del almacén (ej. Fertilizante, Medicina, Concentrado)|
-|Insumo|Entidad que detalla los productos específicos que la granja tiene registrados en su inventario|
-|Kardex_Inventario|Entidad transaccional que registra las entradas (compras) y salidas (uso o merma) para mantener el stock actualizado|
-|Aplicacion_Insumo|Entidad intermedia que vincula el retiro de un insumo del almacén con su uso exacto en el campo o en un animal|
-|Cliente|Entidad que almacena los datos comerciales de los compradores finales o intermediarios|
-|Venta|Entidad de cabecera que registra los datos generales de la transacción comercial (fecha, total, cliente)|
-|Detalle_Venta|Entidad que desglosa los ítems específicos (animales, cultivos o derivados) incluidos en una venta|
-|Planificacion_Actividad|Entidad que programa las labores futuras (como limpieza o alimentación) asignando fecha, hora, tipo de labor y trabajador|
+|Módulo|Entidad|Descripción|
+|---|---|---|
+|Seguridad|Empresa|Entidad que almacena los datos de cada granja o empresa cliente|
+|Seguridad|Usuario|Entidad que identifica las credenciales de acceso; cada usuario corresponde como máximo a un trabajador|
+|Seguridad|Rol|Entidad que representa los niveles de acceso|
+|Seguridad|Usuario_Rol|Entidad que designa uno o más roles a un usuario|
+|Labores|Trabajador|Entidad que almacena los datos personales del personal de campo de cada empresa|
+|Labores|Tipo_Labor|Entidad que contiene el catálogo de tareas que se pueden realizar en la empresa|
+|Labores|Registro_Labor|Entidad que almacena el historial sobre qué trabajador hizo qué labor, en qué fecha y cuántas horas invirtió|
+|Labores|Planificacion_Actividad|Entidad que programa las labores futuras (como limpieza o alimentación) asignando fecha, hora, tipo de labor y trabajador|
+|Agrícola|Parcela|Entidad que contiene las subdivisiones de tierra de la empresa|
+|Agrícola|Especie_Cultivo|Entidad que contiene el catálogo de lo que se siembra|
+|Agrícola|Ciclo_Siembra|Entidad que vincula un cultivo con una parcela en un rango de fechas y un área sembrada|
+|Agrícola|Cosecha|Entidad que almacena el rendimiento obtenido en el ciclo de siembra|
+|Ganadería|Especie_Animal|Entidad que cataloga las especies criadas en la granja (ej. Vacuno, Cuy, Ovino) y sus días de gestación|
+|Ganadería|Raza|Entidad que clasifica las razas específicas correspondientes a cada especie animal|
+|Ganadería|Corral|Entidad que representa la ubicación física (establos, pozas, galpones o jaulas) donde se alojan los animales|
+|Ganadería|Lote_Animal|Entidad que agrupa animales menores (como los cuyes) que se manejan como una sola unidad: se alimentan, pesan, tratan, trasladan y venden en grupo|
+|Ganadería|Movimiento_Lote|Entidad que registra cada cambio en un lote (muerte, venta, traslado, saca a reproductor o descarte) y explica su cantidad actual|
+|Ganadería|Animal|Entidad central que registra los datos individuales (arete, nacimiento), las llaves de parentesco (padre y madre) para la genealogía y, si corresponde, el lote del que fue seleccionado|
+|Ganadería|Historial_Animal|Entidad que guarda la auditoría de los cambios de corral y de estado vital de cada animal|
+|Ganadería|Control_Peso|Entidad que almacena el historial de pesaje de un animal o el peso promedio de una muestra de un lote|
+|Ganadería|Empadre|Entidad que registra el cruce entre un macho y una hembra; la fecha esperada de parto se calcula automáticamente|
+|Ganadería|Parto|Entidad que detalla los resultados de un empadre (crías vivas, muertas y complicaciones) y el lote al que pasan las crías|
+|Sanidad|Enfermedad|Entidad que contiene el catálogo de enfermedades comunes por especie|
+|Sanidad|Diagnostico|Entidad que almacena los diagnósticos hechos a un animal o a un lote (brote), indicando cuántos animales están afectados|
+|Sanidad|Tratamiento_Sanitario|Entidad que almacena la intervención aplicada a un animal o lote (curativa, preventiva, vacunación, desparasitación o vitaminización)|
+|Alimentación|Racion_Dieta|Entidad que registra las fórmulas de alimento preparadas para distintas etapas|
+|Alimentación|Consumo_Alimentacion|Entidad que contiene la cantidad de ración asignada a un animal, lote o corral por día y, si sale del almacén, su salida de inventario|
+|Inventario|Categoria_Insumo|Entidad que clasifica los tipos de productos del almacén (ej. Fertilizante, Medicina, Alimento)|
+|Inventario|Insumo|Entidad que detalla los productos específicos que la granja tiene registrados en su inventario|
+|Inventario|Kardex_Inventario|Entidad transaccional que registra las entradas (compras), salidas (uso) y mermas para mantener el stock actualizado|
+|Inventario|Aplicacion_Insumo|Entidad intermedia que vincula el retiro de un insumo del almacén con su uso exacto en un ciclo de siembra o en un tratamiento|
+|Ventas|Cliente|Entidad que almacena los datos comerciales de los compradores finales o intermediarios|
+|Ventas|Venta|Entidad de cabecera que registra los datos generales de la transacción comercial (fecha, comprobante, total, cliente)|
+|Ventas|Detalle_Venta|Entidad que desglosa los ítems vendidos (animales, lotes o cosechas) en una venta|
+|Siniestros|Tipo_Siniestro|Entidad que contiene el catálogo de siniestros (helada, sequía, granizada, huaico, plaga, epizootia, incendio, etc.) y su categoría|
+|Siniestros|Evento_Siniestro|Entidad que guarda el historial de siniestros ocurridos en cada empresa con sus fechas, severidad y estado|
+|Siniestros|Afectacion_Siniestro|Entidad que detalla qué parcela, ciclo, corral, lote o animal afectó cada siniestro, con el porcentaje de daño y la pérdida estimada|
+|Incidencias|Tipo_Incidencia|Entidad que contiene el catálogo de incidencias operativas de cada empresa con su prioridad sugerida|
+|Incidencias|Incidencia|Entidad que registra cada incidencia reportada, su responsable, prioridad, solución y estado|
+|Alertas y reportes|Alerta|Entidad que almacena las alertas generadas automáticamente por los triggers y procedimientos, y su atención|
+|Alertas y reportes|Reporte_Diario|Entidad que guarda el resumen diario de indicadores de cada empresa y su nivel de riesgo|
 
 ## 3.2. Atributos
 
-Los atributos de las entidades identificadas son:
+Los atributos de las 41 entidades identificadas se agrupan por módulo. En la columna *Tipo de dato* se usan tipos lógicos (`BOOLEAN`, `TIMESTAMP`, `TEXT`); su equivalencia física en SQL Server se detalla en la sección 4.2.1.
 
-### Tabla Empresa
+### Módulo: Seguridad, Accesos y Multiempresa
+
+#### Tabla Empresa
 | Atributo | Descripción | Tipo de dato | Clave |
 |---|---|---|---|
 | `id_empresa` | Identificador único de la empresa o granja | INT | PRIMARY KEY |
-| `ruc` | RUC de la empresa o fundo | VARCHAR(11) ||
-| `nombre` | Nombre o razón social de la empresa/granja | VARCHAR(150) ||
-| `direccion` | Dirección fiscal o ubicación de la granja | VARCHAR(200) ||
-| `estado` | Indica si la empresa está activa o inactiva | BOOLEAN ||
+| `ruc` | RUC de la empresa o fundo | CHAR(11) |  |
+| `nombre` | Nombre o razón social de la empresa/granja | VARCHAR(150) |  |
+| `direccion` | Dirección fiscal o ubicación de la granja | VARCHAR(200) |  |
+| `estado` | Indica si la empresa está activa o inactiva | BOOLEAN |  |
 
-### Tabla Usuario
+#### Tabla Usuario
 | Atributo | Descripción | Tipo de dato | Clave |
 |---|---|---|---|
-| `id_usuario` | Identificador único del usuario |INT | PRIMARY KEY |
-| `id_empresa` | Empresa o granja a la que pertenece el usuario | INT |FOREIGN KEY |
-| `id_trabajador`| Identificador único del trabajador que se le crea un usuario|INT |FOREIGN KEY|
-| `email` | Correo electrónico usado como credencial de acceso| VARCHAR(150) |
-| `contrasena_hash` | Contraseña encriptada o hash de la contraseña | VARCHAR(255) |
-| `nombre_usuario` | Nombre visible del usuario dentro del sistema | VARCHAR(100) |
-| `fecha_creacion` | Fecha y hora de creación del usuario | TIMESTAMP |
-| `ultimo_acceso` | Fecha y hora del último inicio de sesión | TIMESTAMP |
-| `estado` | Indica si el usuario está activo o bloqueado | BOOLEAN |
+| `id_usuario` | Identificador único del usuario | INT | PRIMARY KEY |
+| `id_empresa` | Empresa o granja a la que pertenece el usuario | INT | FOREIGN KEY |
+| `id_trabajador` | Trabajador al que corresponde la cuenta (como máximo una cuenta por trabajador; nulo para cuentas sin trabajador) | INT | FOREIGN KEY |
+| `email` | Correo electrónico usado como credencial de acceso | VARCHAR(150) |  |
+| `contrasena_hash` | Contraseña encriptada o hash de la contraseña | VARCHAR(255) |  |
+| `nombre_usuario` | Nombre visible del usuario dentro del sistema | VARCHAR(100) |  |
+| `fecha_creacion` | Fecha y hora de creación del usuario | TIMESTAMP |  |
+| `ultimo_acceso` | Fecha y hora del último inicio de sesión | TIMESTAMP |  |
+| `estado` | Indica si el usuario está activo o bloqueado | BOOLEAN |  |
 
-### Tabla Rol
+#### Tabla Rol
 | Atributo | Descripción | Tipo de dato | Clave |
 |---|---|---|---|
-| `id_rol` | Identificador único del rol | INT |PRIMARY KEY|
-| `nombre_rol` | Nombre del rol: Administrador, Operario, Veterinario, etc. | VARCHAR(50)|
-| `descripcion` | Descripción de las funciones o permisos del rol | TEXT |
-| `estado` | Indica si el rol está activo o inactivo | BOOLEAN |
+| `id_rol` | Identificador único del rol | INT | PRIMARY KEY |
+| `nombre_rol` | Nombre del rol: Administrador, Operario, Veterinario, etc. | VARCHAR(50) |  |
+| `descripcion` | Descripción de las funciones o permisos del rol | TEXT |  |
+| `estado` | Indica si el rol está activo o inactivo | BOOLEAN |  |
 
-### Tabla Usuario_Rol
+#### Tabla Usuario_Rol
 | Atributo | Descripción | Tipo de dato | Clave |
 |---|---|---|---|
-| `id_usuario` | Usuario al que se le asigna el rol. Parte de la clave primaria compuesta | INT |FOREIGN KEY |
-| `id_rol` | Rol asignado al usuario. Parte de la clave primaria compuesta | INT |FOREIGN KEY |
-| `fecha_asignacion` | Fecha y hora en que se asignó el rol al usuario | TIMESTAMP |
-| `estado` | Indica si la asignación del rol está vigente | BOOLEAN |
+| `id_usuario` | Usuario al que se le asigna el rol. Parte de la clave primaria compuesta | INT | PRIMARY KEY, FOREIGN KEY |
+| `id_rol` | Rol asignado al usuario. Parte de la clave primaria compuesta | INT | PRIMARY KEY, FOREIGN KEY |
+| `fecha_asignacion` | Fecha y hora en que se asignó el rol al usuario | TIMESTAMP |  |
+| `estado` | Indica si la asignación del rol está vigente | BOOLEAN |  |
 
-### Tabla Trabajador
+### Módulo: Gestión Laboral y Planificación
+
+#### Tabla Trabajador
 | Atributo | Descripción | Tipo de dato | Clave |
 |---|---|---|---|
-| `id_trabajador` | Identificador único del trabajador | INT |PRIMARY KEY |
-| `id_empresa` | Empresa o granja a la que pertenece el trabajador | INT |FOREIGN KEY |
-| `dni` | Documento nacional de identidad del trabajado | CHAR(8)|
-| `nombres` | Nombres del trabajador | VARCHAR(100) |
-| `apellidos` | Apellidos del trabajador | VARCHAR(100) |
-| `telefono` | Número de contacto del trabajador | VARCHAR(20) |
-| `direccion` | Dirección del trabajador | VARCHAR(200) |
-| `fecha_nacimiento` | Fecha de nacimiento del trabajador | DATE |
-| `fecha_ingreso` | Fecha en que ingresó a laborar en la empresa | DATE |
-| `cargo` | Cargo o función principal del trabajador | VARCHAR(100) |
-| `estado` | Indica si el trabajador está activo o inactivo | BOOLEAN |
+| `id_trabajador` | Identificador único del trabajador | INT | PRIMARY KEY |
+| `id_empresa` | Empresa o granja a la que pertenece el trabajador | INT | FOREIGN KEY |
+| `dni` | Documento nacional de identidad del trabajado | CHAR(8) |  |
+| `nombres` | Nombres del trabajador | VARCHAR(100) |  |
+| `apellidos` | Apellidos del trabajador | VARCHAR(100) |  |
+| `telefono` | Número de contacto del trabajador | VARCHAR(20) |  |
+| `direccion` | Dirección del trabajador | VARCHAR(200) |  |
+| `fecha_nacimiento` | Fecha de nacimiento del trabajador | DATE |  |
+| `fecha_ingreso` | Fecha en que ingresó a laborar en la empresa | DATE |  |
+| `cargo` | Cargo o función principal del trabajador | VARCHAR(100) |  |
+| `estado` | Indica si el trabajador está activo o inactivo | BOOLEAN |  |
 
-### Tabla Tipo_Labor
+#### Tabla Tipo_Labor
 | Atributo | Descripción | Tipo de dato | Clave |
 |---|---|---|---|
-| `id_tipo_labor` | Identificador único del tipo de labor |INT | PRIMARY KEY |
-| `id_empresa`| Identificador de empresa para que la lista de labores sea diferente para cada una | INT |FOREIGN KEY|
-| `nombre_labor` | Nombre de la labor: Riego, Desparasitación, Siembra, Cosecha, etc. | VARCHAR(100) |
-| `descripcion` | Descripción detallada de la labor | TEXT |
-| `estado` | Indica si el tipo de labor está activo o inactivo | BOOLEAN |
+| `id_tipo_labor` | Identificador único del tipo de labor | INT | PRIMARY KEY |
+| `id_empresa` | Identificador de empresa para que la lista de labores sea diferente para cada una | INT | FOREIGN KEY |
+| `nombre_labor` | Nombre de la labor: Riego, Desparasitación, Siembra, Cosecha, etc. | VARCHAR(100) |  |
+| `descripcion` | Descripción detallada de la labor | TEXT |  |
+| `estado` | Indica si el tipo de labor está activo o inactivo | BOOLEAN |  |
 
-### Tabla Registro_Labor
+#### Tabla Registro_Labor
 | Atributo | Descripción | Tipo de dato | Clave |
 |---|---|---|---|
-| `id_registro_labor` | Identificador único del registro de labor |INT | PRIMARY KEY |
-| `id_trabajador` | Trabajador que realizó la labor | INT |FOREIGN KEY |
-| `id_tipo_labor` | Tipo de labor realizada |INT | FOREIGN KEY |
-| `fecha_labor` | Fecha en que se realizó la labor | DATE |
-| `horas_invertidas` | Cantidad de horas invertidas en la labor | DECIMAL(5,2) |
-| `observaciones` | Comentarios adicionales sobre la labor realizada | TEXT |
-| `fecha_registro` | Fecha y hora en que se registró la labor en el sistema | TIMESTAMP |
-| `estado` | Indica si el registro está vigente o anulado | BOOLEAN |
+| `id_registro_labor` | Identificador único del registro de labor | INT | PRIMARY KEY |
+| `id_trabajador` | Trabajador que realizó la labor | INT | FOREIGN KEY |
+| `id_tipo_labor` | Tipo de labor realizada | INT | FOREIGN KEY |
+| `fecha_labor` | Fecha en que se realizó la labor | DATE |  |
+| `horas_invertidas` | Cantidad de horas invertidas en la labor | DECIMAL(5,2) |  |
+| `observaciones` | Comentarios adicionales sobre la labor realizada | TEXT |  |
+| `fecha_registro` | Fecha y hora en que se registró la labor en el sistema | TIMESTAMP |  |
+| `estado` | Indica si el registro está vigente o anulado | BOOLEAN |  |
 
-### Tabla Parcela
+#### Tabla Planificacion_Actividad
 | Atributo | Descripción | Tipo de dato | Clave |
 |---|---|---|---|
-| `id_parcela` | Identificador único de la parcela |INT | PRIMARY KEY |
-| `id_empresa` | Empresa o granja a la que pertenece la parcela | INT |FOREIGN KEY |
-| `nombre_parcela` | Nombre o código de la parcela, por ejemplo: "Hectárea 1", "Hectárea 2" | VARCHAR(100) |
-| `tamano_hectareas` | Tamaño de la parcela expresado en hectáreas | DECIMAL(10,2) |
-| `ubicacion` | Ubicación o referencia física de la parcela dentro del fundo | VARCHAR(200) |
-| `tipo_suelo` | Tipo o característica del suelo de la parcela | VARCHAR(100) |
-| `estado` | Indica si la parcela está disponible, en uso o inactiva | VARCHAR(20) |
-| `observaciones` | Comentarios adicionales sobre la parcela | TEXT |
+| `id_planificacion` | Identificador único de la tarea programada | INT | PRIMARY KEY |
+| `id_empresa` | Empresa o granja donde se realizará la labor | INT | FOREIGN KEY |
+| `id_tipo_labor` | Labor específica a ejecutar (Riego, Alimentación, Limpieza) | INT | FOREIGN KEY |
+| `id_trabajador` | Empleado designado para cumplir la labor | INT | FOREIGN KEY |
+| `fecha_programada` | Día en el que debe realizarse la labor | DATE |  |
+| `hora_programada` | Hora exacta (crucial para alimentación de animales) | TIME |  |
+| `estado_ejecucion` | Pendiente, En Progreso, Completada, Vencida | VARCHAR(50) |  |
+| `observaciones` | Instrucciones específicas para el trabajador ese día | TEXT |  |
 
-### Tabla Especie_Cultivo
+### Módulo: Gestión Agrícola
+
+#### Tabla Parcela
 | Atributo | Descripción | Tipo de dato | Clave |
 |---|---|---|---|
-| `id_especie_cultivo` | Identificador único de la especie o tipo de cultivo | INT |PRIMARY KEY |
-| `nombre_cultivo` | Nombre del cultivo: Maíz chala, Alfalfa, etc. | VARCHAR(100) |
-| `descripcion` | Descripción del cultivo y sus características | TEXT |
-| `tipo_cultivo` | Clasificación del cultivo: forraje, grano, hortaliza, etc. | VARCHAR(50) |
-| `ciclo_dias_promedio` | Duración promedio del ciclo de siembra en días | INTEGER |
-| `estado` | Indica si el cultivo está activo en el catálogo | BOOLEAN |
+| `id_parcela` | Identificador único de la parcela | INT | PRIMARY KEY |
+| `id_empresa` | Empresa o granja a la que pertenece la parcela | INT | FOREIGN KEY |
+| `nombre_parcela` | Nombre o código de la parcela, por ejemplo: "Hectárea 1", "Hectárea 2" | VARCHAR(100) |  |
+| `tamano_hectareas` | Tamaño de la parcela expresado en hectáreas | DECIMAL(10,2) |  |
+| `ubicacion` | Ubicación o referencia física de la parcela dentro del fundo | VARCHAR(200) |  |
+| `tipo_suelo` | Tipo o característica del suelo de la parcela | VARCHAR(100) |  |
+| `estado` | Indica si la parcela está disponible, en uso o inactiva | VARCHAR(20) |  |
+| `observaciones` | Comentarios adicionales sobre la parcela | TEXT |  |
 
-### Tabla Ciclo_Siembra
+#### Tabla Especie_Cultivo
 | Atributo | Descripción | Tipo de dato | Clave |
 |---|---|---|---|
-| `id_ciclo_siembra` | Identificador único del ciclo de siembra |INT | PRIMARY KEY |
-| `id_parcela` | Parcela donde se realiza la siembra |INT | FOREIGN KEY|
-| `id_especie_cultivo` | Cultivo sembrado en la parcela |INT |FOREIGN KEY|
-| `fecha_inicio` | Fecha de inicio de la siembra | DATE |
-| `fecha_fin_esperada` | Fecha estimada de fin del ciclo de siembra | DATE |
-| `fecha_fin_real` | Fecha real en que finalizó el ciclo, si ya concluyó | DATE |
-| `area_sembrada` | Área efectivamente sembrada en hectáreas | DECIMAL(10,2) |
-| `estado` | Estado del ciclo: en curso, finalizado, cancelado | VARCHAR(20) |
-| `observaciones` | Comentarios adicionales sobre el ciclo de siembra | TEXT |
+| `id_especie_cultivo` | Identificador único de la especie o tipo de cultivo | INT | PRIMARY KEY |
+| `nombre_cultivo` | Nombre del cultivo: Maíz chala, Alfalfa, etc. | VARCHAR(100) |  |
+| `descripcion` | Descripción del cultivo y sus características | TEXT |  |
+| `tipo_cultivo` | Clasificación del cultivo: forraje, grano, hortaliza, etc. | VARCHAR(50) |  |
+| `ciclo_dias_promedio` | Duración promedio del ciclo de siembra en días | INT |  |
+| `estado` | Indica si el cultivo está activo en el catálogo | BOOLEAN |  |
 
-### Tabla Cosecha
+#### Tabla Ciclo_Siembra
 | Atributo | Descripción | Tipo de dato | Clave |
 |---|---|---|---|
-| `id_cosecha` | Identificador único de la cosecha | INT |PRIMARY KEY |
-| `id_ciclo_siembra` | Ciclo de siembra del que se obtiene la cosecha | INT |FOREIGN KEY |
-| `fecha_cosecha` | Fecha en que se realizó la cosecha | DATE |
-| `cantidad_obtenida` | Cantidad total obtenida en la cosecha | DECIMAL(12,2) |
-| `unidad_medida` | Unidad de medida del rendimiento: kg, toneladas, etc. | VARCHAR(20) |
-| `calidad` | Calidad o categoría del producto cosechado | VARCHAR(50) |
-| `observaciones` | Comentarios adicionales sobre la cosecha | TEXT |
-| `fecha_registro` | Fecha y hora en que se registró la cosecha en el sistema | TIMESTAMP |
+| `id_ciclo_siembra` | Identificador único del ciclo de siembra | INT | PRIMARY KEY |
+| `id_parcela` | Parcela donde se realiza la siembra | INT | FOREIGN KEY |
+| `id_especie_cultivo` | Cultivo sembrado en la parcela | INT | FOREIGN KEY |
+| `fecha_inicio` | Fecha de inicio de la siembra | DATE |  |
+| `fecha_fin_esperada` | Fecha estimada de fin del ciclo de siembra | DATE |  |
+| `fecha_fin_real` | Fecha real en que finalizó el ciclo, si ya concluyó | DATE |  |
+| `area_sembrada` | Área efectivamente sembrada en hectáreas | DECIMAL(10,2) |  |
+| `estado` | Estado del ciclo: En curso, Finalizado, Cancelado o Siniestrado | VARCHAR(20) |  |
+| `observaciones` | Comentarios adicionales sobre el ciclo de siembra | TEXT |  |
 
-### Tabla Especie_Animal
+#### Tabla Cosecha
+| Atributo | Descripción | Tipo de dato | Clave |
+|---|---|---|---|
+| `id_cosecha` | Identificador único de la cosecha | INT | PRIMARY KEY |
+| `id_ciclo_siembra` | Ciclo de siembra del que se obtiene la cosecha | INT | FOREIGN KEY |
+| `fecha_cosecha` | Fecha en que se realizó la cosecha | DATE |  |
+| `cantidad_obtenida` | Cantidad total obtenida en la cosecha | DECIMAL(12,2) |  |
+| `unidad_medida` | Unidad de medida del rendimiento: kg, t o saco | VARCHAR(20) |  |
+| `calidad` | Calidad del producto cosechado: Primera, Segunda, Tercera o Descarte | VARCHAR(50) |  |
+| `observaciones` | Comentarios adicionales sobre la cosecha | TEXT |  |
+| `fecha_registro` | Fecha y hora en que se registró la cosecha en el sistema | TIMESTAMP |  |
+
+### Módulo: Gestión Ganadera, Genealogía y Reproducción
+
+#### Tabla Especie_Animal
 | Atributo | Descripción | Tipo de dato | Clave |
 |---|---|---|---|
 | `id_especie_animal` | Identificador único de la especie | INT | PRIMARY KEY |
-| `nombre_especie` | Nombre de la especie: Vacuno, Cuy, Ovino, etc. | VARCHAR(100) | |
-| `descripcion` | Descripción general de la especie | TEXT | |
-| `estado` | Indica si la especie está activa en el catálogo | BOOLEAN | |
+| `nombre_especie` | Nombre de la especie: Vacuno, Cuy, Ovino, etc. | VARCHAR(100) |  |
+| `descripcion` | Descripción general de la especie | TEXT |  |
+| `dias_gestacion` | Días promedio de gestación de la especie; se usa para calcular la fecha esperada de parto | INT |  |
+| `estado` | Indica si la especie está activa en el catálogo | BOOLEAN |  |
 
-### Tabla Raza
+#### Tabla Raza
 | Atributo | Descripción | Tipo de dato | Clave |
 |---|---|---|---|
 | `id_raza` | Identificador único de la raza | INT | PRIMARY KEY |
 | `id_especie_animal` | Especie a la que pertenece la raza | INT | FOREIGN KEY |
-| `nombre_raza` | Nombre de la raza: Holstein, Andina, etc. | VARCHAR(100) | |
-| `descripcion` | Características fenotípicas o propósito de la raza | TEXT | |
-| `estado` | Indica si la raza está activa en el catálogo | BOOLEAN | |
+| `nombre_raza` | Nombre de la raza: Holstein, Andina, etc. | VARCHAR(100) |  |
+| `descripcion` | Características fenotípicas o propósito de la raza | TEXT |  |
+| `estado` | Indica si la raza está activa en el catálogo | BOOLEAN |  |
 
-### Tabla Corral
+#### Tabla Corral
 | Atributo | Descripción | Tipo de dato | Clave |
 |---|---|---|---|
 | `id_corral` | Identificador único del corral, galpón o poza | INT | PRIMARY KEY |
 | `id_empresa` | Empresa o granja a la que pertenece el corral | INT | FOREIGN KEY |
-| `nombre_corral` | Código o nombre identificador del corral | VARCHAR(100) | |
-| `capacidad_maxima` | Número máximo de animales que puede albergar | INT | |
-| `ubicacion` | Ubicación física dentro del fundo | VARCHAR(200) | |
-| `estado` | Indica si el corral está en uso, en mantenimiento o inactivo | VARCHAR(50) | |
+| `nombre_corral` | Código o nombre identificador del corral | VARCHAR(100) |  |
+| `tipo_corral` | Tipo de instalación: Establo, Poza, Galpón o Jaula | VARCHAR(20) |  |
+| `capacidad_maxima` | Número máximo de animales que puede albergar | INT |  |
+| `ubicacion` | Ubicación física dentro del fundo | VARCHAR(200) |  |
+| `estado` | Indica si el corral está en uso, en mantenimiento o inactivo | VARCHAR(50) |  |
 
-### Tabla Animal
+#### Tabla Lote_Animal
+| Atributo | Descripción | Tipo de dato | Clave |
+|---|---|---|---|
+| `id_lote_animal` | Identificador único del lote | INT | PRIMARY KEY |
+| `id_empresa` | Empresa o granja propietaria del lote | INT | FOREIGN KEY |
+| `id_raza` | Raza predominante del lote | INT | FOREIGN KEY |
+| `id_corral` | Corral o poza donde se ubica el lote | INT | FOREIGN KEY |
+| `codigo_lote` | Nombre o código de referencia del lote | VARCHAR(100) |  |
+| `sexo` | Sexo de los animales del lote: Macho, Hembra o Mixto | VARCHAR(10) |  |
+| `etapa` | Etapa productiva del lote: Recría, Engorde o Reposición | VARCHAR(20) |  |
+| `fecha_creacion` | Fecha en que se agrupó el lote | DATE |  |
+| `fecha_cierre` | Fecha en que el lote se cerró (nula mientras está activo) | DATE |  |
+| `cantidad_inicial` | Número de animales al crear el lote | INT |  |
+| `cantidad_actual` | Número de animales que quedan en el lote; la actualizan los movimientos de lote (desnormalización controlada) | INT |  |
+| `proposito` | Fin zootécnico del lote: Carne, Pie de cría o Engorde | VARCHAR(50) |  |
+| `estado` | Estado del lote: Activo o Cerrado (se cierra automáticamente al llegar a cero animales) | VARCHAR(10) |  |
+
+#### Tabla Movimiento_Lote
+| Atributo | Descripción | Tipo de dato | Clave |
+|---|---|---|---|
+| `id_movimiento_lote` | Identificador único del movimiento | INT | PRIMARY KEY |
+| `id_lote_animal` | Lote afectado por el movimiento | INT | FOREIGN KEY |
+| `id_trabajador` | Trabajador que registra el movimiento | INT | FOREIGN KEY |
+| `tipo_movimiento` | Muerte, Venta, Traslado, Saca a reproductor o Descarte | VARCHAR(30) |  |
+| `cantidad` | Animales que salen del lote (nulo en un traslado) | INT |  |
+| `id_corral_destino` | Corral al que se traslada el lote (solo en traslados) | INT | FOREIGN KEY |
+| `id_detalle_venta` | Línea de venta que originó el movimiento (solo en ventas) | INT | FOREIGN KEY |
+| `id_afectacion` | Afectación de siniestro que originó el movimiento (solo en muertes por siniestro) | INT | FOREIGN KEY |
+| `fecha_movimiento` | Fecha en que ocurrió el movimiento | DATE |  |
+| `motivo` | Descripción del motivo del movimiento | VARCHAR(200) |  |
+| `fecha_registro` | Fecha y hora en que se registró el movimiento | TIMESTAMP |  |
+
+#### Tabla Animal
 | Atributo | Descripción | Tipo de dato | Clave |
 |---|---|---|---|
 | `id_animal` | Identificador único interno del animal | INT | PRIMARY KEY |
@@ -453,160 +580,167 @@ Los atributos de las entidades identificadas son:
 | `id_corral` | Corral o ubicación actual del animal | INT | FOREIGN KEY |
 | `id_padre` | Identificador del padre (Clave foránea recursiva a Animal) | INT | FOREIGN KEY |
 | `id_madre` | Identificador de la madre (Clave foránea recursiva a Animal) | INT | FOREIGN KEY |
-| `codigo_arete` | Código físico visible en el animal (arete, tatuaje, muesca) | VARCHAR(50) | UNIQUE |
-| `sexo` | Sexo del animal (M/F) | CHAR(1) | |
-| `fecha_nacimiento` | Fecha en que nació el animal | DATE | |
-| `proposito` | Fin zootécnico: Carne, Leche, Pie de cría (reproducción) | VARCHAR(50) | |
-| `estado_vital` | Estado actual: Vivo, Muerto, Vendido | VARCHAR(50) | |
+| `id_lote_origen` | Lote del que se seleccionó el animal como reproductor (nulo si no proviene de un lote) | INT | FOREIGN KEY |
+| `codigo_arete` | Código físico visible en el animal (arete, tatuaje, muesca) | VARCHAR(50) |  |
+| `sexo` | Sexo del animal (M/F) | CHAR(1) |  |
+| `fecha_nacimiento` | Fecha en que nació el animal | DATE |  |
+| `proposito` | Fin zootécnico: Carne, Leche, Pie de cría (reproducción) | VARCHAR(50) |  |
+| `estado_vital` | Estado actual: Vivo, Muerto, Vendido o Descartado | VARCHAR(50) |  |
+| `fecha_baja` | Fecha en que el animal murió, se vendió o se descartó | DATE |  |
+| `causa_baja` | Motivo de la baja del animal | VARCHAR(200) |  |
 
-### Tabla Lote_Animal
+#### Tabla Historial_Animal
 | Atributo | Descripción | Tipo de dato | Clave |
 |---|---|---|---|
-| `id_lote_animal` | Identificador único del lote | INT | PRIMARY KEY |
-| `id_empresa` | Empresa o granja propietaria del lote | INT | FOREIGN KEY |
-| `id_raza` | Raza predominante del lote | INT | FOREIGN KEY |
-| `id_corral` | Corral o poza donde se ubica el lote | INT | FOREIGN KEY |
-| `codigo_lote` | Nombre o código de referencia del lote | VARCHAR(100) | |
-| `fecha_creacion` | Fecha en que se agrupó el lote | DATE | |
-| `cantidad_inicial` | Número de animales al crear el lote | INT | |
-| `cantidad_actual` | Número de animales vivos en el lote en la actualidad | INT | |
-| `proposito` | Fin zootécnico del lote (ej. Engorde) | VARCHAR(50) | |
-| `estado` | Indica si el lote está activo o cerrado (vendido/beneficiado) | BOOLEAN | |
+| `id_historial` | Identificador único del registro histórico | INT | PRIMARY KEY |
+| `id_animal` | Animal cuyo dato cambió | INT | FOREIGN KEY |
+| `campo_modificado` | Campo modificado: id_corral o estado_vital | VARCHAR(30) |  |
+| `valor_anterior` | Valor antes del cambio | VARCHAR(100) |  |
+| `valor_nuevo` | Valor después del cambio | VARCHAR(100) |  |
+| `fecha_cambio` | Fecha y hora del cambio | TIMESTAMP |  |
+| `usuario_bd` | Usuario de base de datos que realizó el cambio | NVARCHAR(256) |  |
 
-### Tabla Control_Peso
+#### Tabla Control_Peso
 | Atributo | Descripción | Tipo de dato | Clave |
 |---|---|---|---|
 | `id_control_peso` | Identificador único del registro de pesaje | INT | PRIMARY KEY |
 | `id_animal` | Animal pesado (nulo si el pesaje es por lote) | INT | FOREIGN KEY |
 | `id_lote_animal` | Lote pesado (nulo si el pesaje es individual) | INT | FOREIGN KEY |
-| `fecha_pesaje` | Fecha en que se tomó el peso | DATE | |
-| `peso_registrado` | Peso registrado en balanza | DECIMAL(10,2) | |
-| `unidad_medida` | Unidad del peso (Kg, gr) | VARCHAR(20) | |
-| `observaciones` | Comentarios sobre el estado del animal/lote al pesar | TEXT | |
+| `fecha_pesaje` | Fecha en que se tomó el peso | DATE |  |
+| `peso_registrado` | Peso del animal, o peso promedio de la muestra si el pesaje es de un lote | DECIMAL(10,2) |  |
+| `unidad_medida` | Unidad del peso (Kg, gr) | VARCHAR(20) |  |
+| `cantidad_pesada` | Número de animales pesados en la muestra del lote (nulo en pesajes individuales) | INT |  |
+| `observaciones` | Comentarios sobre el estado del animal/lote al pesar | TEXT |  |
 
-### Tabla Empadre
+#### Tabla Empadre
 | Atributo | Descripción | Tipo de dato | Clave |
 |---|---|---|---|
 | `id_empadre` | Identificador único del registro de cruce | INT | PRIMARY KEY |
 | `id_padre` | Animal macho utilizado como reproductor | INT | FOREIGN KEY |
 | `id_madre` | Animal hembra empadrada | INT | FOREIGN KEY |
 | `id_trabajador` | Empleado responsable de supervisar el cruce | INT | FOREIGN KEY |
-| `fecha_empadre` | Fecha en que ocurrió la monta o inseminación | DATE | |
-| `tipo_empadre` | Monta natural, Inseminación artificial, etc. | VARCHAR(50) | |
-| `fecha_parto_esperada` | Fecha calculada para el nacimiento | DATE | |
-| `estado_gestacion` | Confirmada, Fallida, Pendiente de confirmación | VARCHAR(50) | |
+| `fecha_empadre` | Fecha en que ocurrió la monta o inseminación | DATE |  |
+| `tipo_empadre` | Monta natural, Inseminación artificial, etc. | VARCHAR(50) |  |
+| `fecha_parto_esperada` | Fecha esperada del parto, calculada por trigger con los días de gestación de la especie | DATE |  |
+| `estado_gestacion` | Confirmada, Fallida, Pendiente de confirmación | VARCHAR(50) |  |
 
-### Tabla Parto
+#### Tabla Parto
 | Atributo | Descripción | Tipo de dato | Clave |
 |---|---|---|---|
 | `id_parto` | Identificador único del evento de parto | INT | PRIMARY KEY |
 | `id_empadre` | Registro del cruce que originó este parto | INT | FOREIGN KEY |
-| `fecha_parto_real` | Fecha exacta en que ocurrió el nacimiento | DATE | |
-| `crias_vivas` | Cantidad de crías que nacieron vivas | INT | |
-| `crias_muertas` | Cantidad de crías que nacieron muertas | INT | |
-| `peso_camada_total` | Peso total de las crías al nacer | DECIMAL(10,2) | |
-| `complicaciones` | Descripción de problemas durante el parto (distocia, retención) | TEXT | |
-| `estado` | Indica si el registro es válido | BOOLEAN | |
+| `id_lote_destino` | Lote al que pasan las crías (en especies que se manejan por lotes) | INT | FOREIGN KEY |
+| `fecha_parto_real` | Fecha exacta en que ocurrió el nacimiento | DATE |  |
+| `crias_vivas` | Cantidad de crías que nacieron vivas | INT |  |
+| `crias_muertas` | Cantidad de crías que nacieron muertas | INT |  |
+| `peso_camada_total` | Peso total de las crías al nacer | DECIMAL(10,2) |  |
+| `complicaciones` | Descripción de problemas durante el parto (distocia, retención) | TEXT |  |
 
-### Tabla Enfermedad
+### Módulo: Sanidad y Alimentación
+
+#### Tabla Enfermedad
 | Atributo | Descripción | Tipo de dato | Clave |
 |---|---|---|---|
-| `id_enfermedad` | Identificador único de la enfermedad | INT |PRIMARY KEY |
-| `id_especie_animal` | Especie animal afectada por la enfermedad | INT |FOREIGN KEY|
-| `nombre_enfermedad` | Nombre de la enfermedad: Neumonía, Salmonelosis, etc. | VARCHAR(100) |
-| `descripcion` | Descripción de la enfermedad y sus características | TEXT |
-| `tipo_enfermedad` | Clasificación: viral, bacteriana, parasitaria, metabólica, etc. | VARCHAR(50) |
-| `sintomas` | Síntomas comunes asociados a la enfermedad | TEXT |
-| `gravedad` | Nivel de gravedad: leve, moderada, grave | VARCHAR(20) |
-| `estado` | Indica si la enfermedad está activa en el catálogo | BOOLEAN |
+| `id_enfermedad` | Identificador único de la enfermedad | INT | PRIMARY KEY |
+| `id_especie_animal` | Especie animal afectada por la enfermedad | INT | FOREIGN KEY |
+| `nombre_enfermedad` | Nombre de la enfermedad: Neumonía, Salmonelosis, etc. | VARCHAR(100) |  |
+| `descripcion` | Descripción de la enfermedad y sus características | TEXT |  |
+| `tipo_enfermedad` | Clasificación: viral, bacteriana, parasitaria, metabólica, etc. | VARCHAR(50) |  |
+| `sintomas` | Síntomas comunes asociados a la enfermedad | TEXT |  |
+| `gravedad` | Nivel de gravedad: leve, moderada, grave | VARCHAR(20) |  |
+| `estado` | Indica si la enfermedad está activa en el catálogo | BOOLEAN |  |
 
-### Tabla Diagnostico
+#### Tabla Diagnostico
 | Atributo | Descripción | Tipo de dato | Clave |
 |---|---|---|---|
-| `id_diagnostico` | Identificador único del diagnóstico | INT |PRIMARY KEY |
-| `id_animal` | Animal al que se le realiza el diagnóstico | INT |FOREIGN KEY |
-| `id_enfermedad` | Enfermedad detectada en el animal | INT |FOREIGN KEY  |
-| `id_trabajador` | Trabajador responsable del diagnóstico | INT |FOREIGN KEY |
-| `fecha_diagnostico` | Fecha y hora en que se realizó el diagnóstico | TIMESTAMP |
-| `resultado` | Resultado del diagnóstico: positivo, negativo, sospechoso | VARCHAR(20) |
-| `observaciones` | Comentarios adicionales del diagnóstico | TEXT |
-| `estado` | Indica si el diagnóstico está vigente o anulado | BOOLEAN |
+| `id_diagnostico` | Identificador único del diagnóstico | INT | PRIMARY KEY |
+| `id_animal` | Animal diagnosticado (nulo si el diagnóstico es de un lote) | INT | FOREIGN KEY |
+| `id_lote_animal` | Lote diagnosticado como brote (nulo si el diagnóstico es individual) | INT | FOREIGN KEY |
+| `id_enfermedad` | Enfermedad detectada en el animal | INT | FOREIGN KEY |
+| `id_trabajador` | Trabajador responsable del diagnóstico | INT | FOREIGN KEY |
+| `fecha_diagnostico` | Fecha y hora en que se realizó el diagnóstico | TIMESTAMP |  |
+| `resultado` | Resultado del diagnóstico: positivo, negativo, sospechoso | VARCHAR(20) |  |
+| `cantidad_afectada` | Número de animales afectados del lote | INT |  |
+| `observaciones` | Comentarios adicionales del diagnóstico | TEXT |  |
+| `estado` | Indica si el diagnóstico está vigente o anulado | BOOLEAN |  |
 
-### Tabla Tratamiento_Sanitario
+#### Tabla Tratamiento_Sanitario
 | Atributo | Descripción | Tipo de dato | Clave |
 |---|---|---|---|
-| `id_tratamiento` | Identificador único del tratamiento sanitario |INT | PRIMARY KEY |
-| `id_diagnostico` | Diagnóstico asociado al tratamiento, si corresponde |INT | FOREIGN KEY  |
-| `id_animal` | Animal al que se le aplica el tratamiento (nulo si es a un lote) |INT | FOREIGN KEY |
-| `id_lote_animal` | Lote al que se le aplica el tratamiento (nulo si es a un animal) |INT | FOREIGN KEY |
-| `id_enfermedad` | Enfermedad que se está tratando o previniendo | INT |FOREIGN KEY |
-| `id_trabajador` | Trabajador responsable de la aplicación | INT |FOREIGN KEY |
-| `tipo_tratamiento` | Tipo de intervención: vacunación, curación, desparasitación, etc. | VARCHAR(50) |
-| `descripcion` | Descripción de la intervención aplicada | TEXT |
-| `medicamento_aplicado` | Nombre o referencia del medicamento utilizado | VARCHAR(150) |
-| `dosis` | Dosis aplicada del medicamento | VARCHAR(50) |
-| `fecha_aplicacion` | Fecha y hora en que se aplicó el tratamiento | TIMESTAMP |
-| `observaciones` | Comentarios adicionales del tratamiento | TEXT |
-| `estado` | Indica si el tratamiento está vigente o anulado | BOOLEAN |
+| `id_tratamiento` | Identificador único del tratamiento sanitario | INT | PRIMARY KEY |
+| `id_diagnostico` | Diagnóstico asociado al tratamiento, si corresponde | INT | FOREIGN KEY |
+| `id_animal` | Animal al que se le aplica el tratamiento (nulo si es a un lote) | INT | FOREIGN KEY |
+| `id_lote_animal` | Lote al que se le aplica el tratamiento (nulo si es a un animal) | INT | FOREIGN KEY |
+| `id_enfermedad` | Enfermedad tratada; obligatoria en tratamientos curativos | INT | FOREIGN KEY |
+| `id_trabajador` | Trabajador responsable de la aplicación | INT | FOREIGN KEY |
+| `tipo_tratamiento` | Tipo de intervención: Curativo, Preventivo, Vacunación, Desparasitación o Vitaminización | VARCHAR(50) |  |
+| `cantidad_tratada` | Número de animales tratados del lote (nulo en tratamientos individuales) | INT |  |
+| `descripcion` | Descripción de la intervención aplicada | TEXT |  |
+| `fecha_aplicacion` | Fecha y hora en que se aplicó el tratamiento | TIMESTAMP |  |
+| `observaciones` | Comentarios adicionales del tratamiento | TEXT |  |
+| `estado` | Indica si el tratamiento está vigente o anulado | BOOLEAN |  |
 
-### Tabla Racion_Dieta
+#### Tabla Racion_Dieta
 | Atributo | Descripción | Tipo de dato | Clave |
 |---|---|---|---|
-| `id_racion` | Identificador único de la ración o dieta |INT | PRIMARY KEY |
-| `id_especie_animal` | Especie animal a la que está destinada la ración | INT |FOREIGN KEY |
-| `nombre_racion` | Nombre de la ración: "Engorde", "Gestación", "Crecimiento", etc. | VARCHAR(100) |
-| `descripcion` | Descripción de la fórmula o combinación de alimento | TEXT |
-| `etapa_destino` | Etapa productiva a la que está destinada: engorde, gestación, lactancia, etc. | VARCHAR(50) |
-| `cantidad_diaria_recomendada` | Cantidad diaria recomendada por animal o lote | DECIMAL(10,2) |
-| `unidad_medida` | Unidad de medida de la cantidad recomendada: kg, g, etc. | VARCHAR(20) |
-| `estado` | Indica si la ración está activa o inactiva | BOOLEAN |
+| `id_racion` | Identificador único de la ración o dieta | INT | PRIMARY KEY |
+| `id_especie_animal` | Especie animal a la que está destinada la ración | INT | FOREIGN KEY |
+| `nombre_racion` | Nombre de la ración: "Engorde", "Gestación", "Crecimiento", etc. | VARCHAR(100) |  |
+| `descripcion` | Descripción de la fórmula o combinación de alimento | TEXT |  |
+| `etapa_destino` | Etapa productiva a la que está destinada: engorde, gestación, lactancia, etc. | VARCHAR(50) |  |
+| `cantidad_diaria_recomendada` | Cantidad diaria recomendada por animal o lote | DECIMAL(10,2) |  |
+| `unidad_medida` | Unidad de medida de la cantidad recomendada: kg, g, etc. | VARCHAR(20) |  |
+| `estado` | Indica si la ración está activa o inactiva | BOOLEAN |  |
 
-### Tabla Consumo_Alimentacion
+#### Tabla Consumo_Alimentacion
 | Atributo | Descripción | Tipo de dato | Clave |
 |---|---|---|---|
-| `id_consumo` | Identificador único del registro de consumo |INT | PRIMARY KEY |
-| `id_racion` | Ración o dieta asignada |INT | FOREIGN KEY|
-| `id_animal` | Animal que consume la ración (nulo si es por lote o corral) |INT | FOREIGN KEY |
-| `id_lote_animal` | Lote que consume la ración (nulo si es por animal o galpón) |INT | FOREIGN KEY |
-| `id_corral` | Galpón o corral donde se asigna la ración (nulo si es por animal o lote) |INT | FOREIGN KEY |
-| `fecha_consumo` | Fecha en que se asigna o registra el consumo | DATE |
-| `cantidad_asignada` | Cantidad de ración asignada | DECIMAL(10,2) |
-| `unidad_medida` | Unidad de medida de la cantidad asignada: kg, g, etc. | VARCHAR(20) |
-| `observaciones` | Comentarios adicionales del consumo | TEXT |
-| `fecha_registro` | Fecha y hora en que se registró el consumo en el sistema | TIMESTAMP |
+| `id_consumo` | Identificador único del registro de consumo | INT | PRIMARY KEY |
+| `id_racion` | Ración o dieta asignada | INT | FOREIGN KEY |
+| `id_animal` | Animal que consume la ración (nulo si es por lote o corral) | INT | FOREIGN KEY |
+| `id_lote_animal` | Lote que consume la ración (nulo si es por animal o galpón) | INT | FOREIGN KEY |
+| `id_corral` | Galpón o corral donde se asigna la ración (nulo si es por animal o lote) | INT | FOREIGN KEY |
+| `id_kardex` | Salida de almacén de la que proviene el alimento (nulo si es forraje propio) | INT | FOREIGN KEY |
+| `fecha_consumo` | Fecha en que se asigna o registra el consumo | DATE |  |
+| `cantidad_asignada` | Cantidad de ración asignada | DECIMAL(10,2) |  |
+| `unidad_medida` | Unidad de medida de la cantidad asignada: kg, g, etc. | VARCHAR(20) |  |
+| `observaciones` | Comentarios adicionales del consumo | TEXT |  |
+| `fecha_registro` | Fecha y hora en que se registró el consumo en el sistema | TIMESTAMP |  |
 
-### Tabla Categoria_Insumo
+### Módulo: Inventario e Insumos
+
+#### Tabla Categoria_Insumo
 | Atributo | Descripción | Tipo de dato | Clave |
 |---|---|---|---|
 | `id_categoria_insumo` | Identificador único de la categoría | INT | PRIMARY KEY |
-| `nombre_categoria` | Fertilizante, Medicina, Semilla, Concentrado | VARCHAR(100) | |
-| `descripcion` | Descripción del tipo de productos que agrupa | TEXT | |
-| `estado` | Indica si la categoría está activa | BOOLEAN | |
+| `nombre_categoria` | Fertilizante, Medicina, Semilla, Concentrado | VARCHAR(100) |  |
+| `descripcion` | Descripción del tipo de productos que agrupa | TEXT |  |
+| `estado` | Indica si la categoría está activa | BOOLEAN |  |
 
-### Tabla Insumo
+#### Tabla Insumo
 | Atributo | Descripción | Tipo de dato | Clave |
 |---|---|---|---|
 | `id_insumo` | Identificador único del producto en almacén | INT | PRIMARY KEY |
 | `id_empresa` | Empresa o granja dueña del inventario | INT | FOREIGN KEY |
 | `id_categoria_insumo` | Categoría a la que pertenece el insumo | INT | FOREIGN KEY |
-| `nombre_insumo` | Nombre comercial o técnico del producto | VARCHAR(150) | |
-| `unidad_medida` | Litros, Kilogramos, Sacos, Unidades, etc. | VARCHAR(50) | |
-| `stock_minimo` | Cantidad mínima para lanzar alerta de reposición | DECIMAL(10,2) | |
-| `estado` | Indica si el producto sigue en uso en la granja | BOOLEAN | |
+| `nombre_insumo` | Nombre comercial o técnico del producto | VARCHAR(150) |  |
+| `unidad_medida` | Litros, Kilogramos, Sacos, Unidades, etc. | VARCHAR(50) |  |
+| `stock_minimo` | Cantidad mínima para lanzar alerta de reposición | DECIMAL(10,2) |  |
+| `estado` | Indica si el producto sigue en uso en la granja | BOOLEAN |  |
 
-### Tabla Kardex_Inventario
+#### Tabla Kardex_Inventario
 | Atributo | Descripción | Tipo de dato | Clave |
 |---|---|---|---|
 | `id_kardex` | Identificador único de la transacción de inventario | INT | PRIMARY KEY |
 | `id_insumo` | Producto cuyo stock se está modificando | INT | FOREIGN KEY |
 | `id_trabajador` | Empleado que registra o autoriza el movimiento | INT | FOREIGN KEY |
-| `tipo_movimiento` | ENTRADA (Compra), SALIDA (Uso), MERMA (Pérdida) | VARCHAR(20) | |
-| `cantidad` | Cantidad sumada o restada al stock | DECIMAL(10,2) | |
-| `fecha_movimiento` | Fecha y hora de la transacción | TIMESTAMP | |
-| `costo_unitario` | Precio por unidad al momento de la entrada (para costeo) | DECIMAL(10,2) | |
-| `observaciones` | Motivo de la salida o número de factura de entrada | TEXT | |
+| `tipo_movimiento` | ENTRADA (Compra), SALIDA (Uso), MERMA (Pérdida) | VARCHAR(20) |  |
+| `cantidad` | Cantidad sumada o restada al stock | DECIMAL(10,2) |  |
+| `fecha_movimiento` | Fecha y hora de la transacción | TIMESTAMP |  |
+| `costo_unitario` | Precio por unidad al momento de la entrada (para costeo) | DECIMAL(10,2) |  |
+| `observaciones` | Motivo de la salida o número de factura de entrada | TEXT |  |
 
-### Tabla Aplicacion_Insumo
+#### Tabla Aplicacion_Insumo
 | Atributo | Descripción | Tipo de dato | Clave |
 |---|---|---|---|
 | `id_aplicacion_insumo` | Identificador único del evento de uso | INT | PRIMARY KEY |
@@ -614,36 +748,38 @@ Los atributos de las entidades identificadas son:
 | `id_ciclo_siembra` | Ciclo agrícola donde se aplicó (nulo si fue uso veterinario) | INT | FOREIGN KEY |
 | `id_tratamiento` | Intervención sanitaria donde se aplicó (nulo si fue uso agrícola) | INT | FOREIGN KEY |
 | `id_trabajador` | Persona que físicamente aplicó el producto | INT | FOREIGN KEY |
-| `dosis_aplicada` | Cantidad exacta utilizada en el campo o animal | DECIMAL(10,2) | |
-| `fecha_aplicacion` | Fecha exacta en que se usó el producto | DATE | |
-| `observaciones` | Detalles sobre el método de aplicación o clima | TEXT | |
+| `dosis_aplicada` | Cantidad exacta utilizada en el campo o animal | DECIMAL(10,2) |  |
+| `fecha_aplicacion` | Fecha exacta en que se usó el producto | DATE |  |
+| `observaciones` | Detalles sobre el método de aplicación o clima | TEXT |  |
 
-### Tabla Cliente
+### Módulo: Comercialización y Ventas
+
+#### Tabla Cliente
 | Atributo | Descripción | Tipo de dato | Clave |
 |---|---|---|---|
 | `id_cliente` | Identificador único del comprador | INT | PRIMARY KEY |
 | `id_empresa` | Empresa o granja que registra a su cliente | INT | FOREIGN KEY |
-| `tipo_documento` | DNI, RUC, Pasaporte | VARCHAR(20) | |
-| `numero_documento` | Número de identificación del cliente | VARCHAR(20) | UNIQUE |
-| `nombre_razon_social` | Nombres y apellidos o razón social de la empresa compradora | VARCHAR(150) | |
-| `telefono` | Número de contacto | VARCHAR(20) | |
-| `direccion` | Dirección fiscal o de entrega | VARCHAR(200) | |
-| `estado` | Indica si es un cliente activo o bloqueado | BOOLEAN | |
+| `tipo_documento` | DNI, RUC, Pasaporte | VARCHAR(20) |  |
+| `numero_documento` | Número de identificación del cliente | VARCHAR(20) |  |
+| `nombre_razon_social` | Nombres y apellidos o razón social de la empresa compradora | VARCHAR(150) |  |
+| `telefono` | Número de contacto | VARCHAR(20) |  |
+| `direccion` | Dirección fiscal o de entrega | VARCHAR(200) |  |
+| `estado` | Indica si es un cliente activo o bloqueado | BOOLEAN |  |
 
-### Tabla Venta
+#### Tabla Venta
 | Atributo | Descripción | Tipo de dato | Clave |
 |---|---|---|---|
 | `id_venta` | Identificador único de la transacción comercial | INT | PRIMARY KEY |
 | `id_empresa` | Empresa o granja que realiza la venta | INT | FOREIGN KEY |
 | `id_cliente` | Comprador registrado | INT | FOREIGN KEY |
 | `id_usuario` | Usuario del sistema que registró la venta | INT | FOREIGN KEY |
-| `fecha_venta` | Fecha y hora de emisión del comprobante | TIMESTAMP | |
-| `tipo_comprobante` | Boleta, Factura, Recibo Interno | VARCHAR(50) | |
-| `numero_comprobante` | Serie y correlativo del documento | VARCHAR(50) | |
-| `monto_total` | Suma total a cobrar por la venta | DECIMAL(12,2) | |
-| `estado` | Pagado, Pendiente, Anulado | VARCHAR(50) | |
+| `fecha_venta` | Fecha y hora de emisión del comprobante | TIMESTAMP |  |
+| `tipo_comprobante` | Boleta, Factura, Recibo Interno | VARCHAR(50) |  |
+| `numero_comprobante` | Serie y correlativo del documento | VARCHAR(50) |  |
+| `monto_total` | Suma de los subtotales del detalle; la mantiene un trigger (desnormalización controlada) | DECIMAL(12,2) |  |
+| `estado` | Pagado, Pendiente, Anulado | VARCHAR(50) |  |
 
-### Tabla Detalle_Venta
+#### Tabla Detalle_Venta
 | Atributo | Descripción | Tipo de dato | Clave |
 |---|---|---|---|
 | `id_detalle_venta` | Identificador único de la línea de venta | INT | PRIMARY KEY |
@@ -651,105 +787,245 @@ Los atributos de las entidades identificadas son:
 | `id_animal` | Animal específico vendido (nulo si es cosecha o lote) | INT | FOREIGN KEY |
 | `id_lote_animal` | Lote vendido (nulo si es animal individual o cosecha) | INT | FOREIGN KEY |
 | `id_cosecha` | Cultivo/Forraje vendido (nulo si son animales) | INT | FOREIGN KEY |
-| `cantidad` | Unidades o kilos vendidos del ítem | DECIMAL(10,2) | |
-| `precio_unitario` | Precio cobrado por cada unidad/kilo | DECIMAL(12,2) | |
-| `subtotal` | Resultado de cantidad multiplicada por precio unitario | DECIMAL(12,2) | |
+| `cantidad` | Unidades o kilos vendidos del ítem | DECIMAL(10,2) |  |
+| `precio_unitario` | Precio cobrado por cada unidad/kilo | DECIMAL(12,2) |  |
+| `subtotal` | Columna calculada: cantidad multiplicada por precio unitario | DECIMAL(12,2) (calculado) |  |
 
-### Tabla Planificacion_Actividad
+### Módulo: Siniestros
+
+#### Tabla Tipo_Siniestro
 | Atributo | Descripción | Tipo de dato | Clave |
 |---|---|---|---|
-| `id_planificacion` | Identificador único de la tarea programada | INT | PRIMARY KEY |
-| `id_empresa` | Empresa o granja donde se realizará la labor | INT | FOREIGN KEY |
-| `id_tipo_labor` | Labor específica a ejecutar (Riego, Alimentación, Limpieza) | INT | FOREIGN KEY |
-| `id_trabajador` | Empleado designado para cumplir la labor | INT | FOREIGN KEY |
-| `fecha_programada` | Día en el que debe realizarse la labor | DATE | |
-| `hora_programada` | Hora exacta (crucial para alimentación de animales) | TIME | |
-| `estado_ejecucion` | Pendiente, En Progreso, Completada, Vencida | VARCHAR(50) | |
-| `observaciones` | Instrucciones específicas para el trabajador ese día | TEXT | |
+| `id_tipo_siniestro` | Identificador único del tipo de siniestro | INT | PRIMARY KEY |
+| `nombre_siniestro` | Nombre del siniestro (ej. Helada, Sequía, Plaga de insectos) | VARCHAR(100) |  |
+| `categoria` | Categoría: Climático, Geológico/Hídrico, Biológico u Otro | VARCHAR(30) |  |
+| `descripcion` | Descripción del siniestro y sus efectos | TEXT |  |
+| `estado` | Indica si el tipo de siniestro está activo en el catálogo | BOOLEAN |  |
+
+#### Tabla Evento_Siniestro
+| Atributo | Descripción | Tipo de dato | Clave |
+|---|---|---|---|
+| `id_evento_siniestro` | Identificador único del siniestro ocurrido | INT | PRIMARY KEY |
+| `id_empresa` | Empresa afectada | INT | FOREIGN KEY |
+| `id_tipo_siniestro` | Tipo de siniestro ocurrido | INT | FOREIGN KEY |
+| `id_trabajador_reporta` | Trabajador que reporta el siniestro | INT | FOREIGN KEY |
+| `fecha_inicio` | Fecha en que empezó el siniestro | DATE |  |
+| `fecha_fin` | Fecha en que terminó (nula mientras sigue activo) | DATE |  |
+| `severidad` | Severidad: Leve, Moderada, Grave o Catastrófica | VARCHAR(20) |  |
+| `descripcion` | Descripción de lo ocurrido | TEXT |  |
+| `estado` | Estado del siniestro: Activo o Finalizado | VARCHAR(20) |  |
+| `fecha_registro` | Fecha y hora en que se registró | TIMESTAMP |  |
+
+#### Tabla Afectacion_Siniestro
+| Atributo | Descripción | Tipo de dato | Clave |
+|---|---|---|---|
+| `id_afectacion` | Identificador único de la afectación | INT | PRIMARY KEY |
+| `id_evento_siniestro` | Siniestro que causó la afectación | INT | FOREIGN KEY |
+| `id_parcela` | Parcela afectada (sin ciclo en curso) | INT | FOREIGN KEY |
+| `id_ciclo_siembra` | Ciclo de siembra afectado | INT | FOREIGN KEY |
+| `id_corral` | Corral afectado (infraestructura) | INT | FOREIGN KEY |
+| `id_lote_animal` | Lote de animales afectado | INT | FOREIGN KEY |
+| `id_animal` | Animal individual afectado | INT | FOREIGN KEY |
+| `porcentaje_dano` | Porcentaje de daño (mayor que 0 y hasta 100) | DECIMAL(5,2) |  |
+| `cantidad_perdida` | Cantidad perdida (kg de cultivo o número de animales) | DECIMAL(12,2) |  |
+| `unidad_medida` | Unidad de la cantidad perdida | VARCHAR(20) |  |
+| `perdida_estimada` | Pérdida económica estimada en soles | DECIMAL(12,2) |  |
+| `observaciones` | Detalle adicional de la afectación | TEXT |  |
+
+### Módulo: Incidencias
+
+#### Tabla Tipo_Incidencia
+| Atributo | Descripción | Tipo de dato | Clave |
+|---|---|---|---|
+| `id_tipo_incidencia` | Identificador único del tipo de incidencia | INT | PRIMARY KEY |
+| `id_empresa` | Empresa que define el tipo de incidencia | INT | FOREIGN KEY |
+| `nombre_incidencia` | Nombre de la incidencia (ej. Falla del sistema de riego) | VARCHAR(100) |  |
+| `prioridad_sugerida` | Prioridad por defecto: Baja, Media, Alta o Crítica | VARCHAR(10) |  |
+| `descripcion` | Descripción del tipo de incidencia | TEXT |  |
+| `estado` | Indica si el tipo está activo | BOOLEAN |  |
+
+#### Tabla Incidencia
+| Atributo | Descripción | Tipo de dato | Clave |
+|---|---|---|---|
+| `id_incidencia` | Identificador único de la incidencia | INT | PRIMARY KEY |
+| `id_empresa` | Empresa donde ocurre la incidencia | INT | FOREIGN KEY |
+| `id_tipo_incidencia` | Tipo de incidencia | INT | FOREIGN KEY |
+| `id_trabajador_reporta` | Trabajador que reporta la incidencia | INT | FOREIGN KEY |
+| `id_trabajador_responsable` | Trabajador responsable de atenderla | INT | FOREIGN KEY |
+| `id_parcela` | Parcela donde ocurre (opcional) | INT | FOREIGN KEY |
+| `id_corral` | Corral donde ocurre (opcional) | INT | FOREIGN KEY |
+| `fecha_reporte` | Fecha y hora del reporte | TIMESTAMP |  |
+| `fecha_cierre` | Fecha y hora de cierre (obligatoria si está cerrada) | TIMESTAMP |  |
+| `prioridad` | Prioridad: Baja, Media, Alta o Crítica | VARCHAR(10) |  |
+| `descripcion` | Descripción del problema | TEXT |  |
+| `solucion` | Solución aplicada (obligatoria si está cerrada) | TEXT |  |
+| `estado` | Estado: Abierta, En atención o Cerrada | VARCHAR(20) |  |
+
+### Módulo: Alertas y Reportes
+
+#### Tabla Alerta
+| Atributo | Descripción | Tipo de dato | Clave |
+|---|---|---|---|
+| `id_alerta` | Identificador único de la alerta | INT | PRIMARY KEY |
+| `id_empresa` | Empresa a la que va dirigida la alerta | INT | FOREIGN KEY |
+| `tipo_alerta` | Tipo: Stock, Sanitaria, Siniestro, Incidencia, Capacidad, Reproducción, Consanguinidad, Agrícola o Planificación | VARCHAR(30) |  |
+| `nivel` | Nivel: Info, Advertencia o Crítica | VARCHAR(15) |  |
+| `mensaje` | Texto de la alerta para el productor | VARCHAR(500) |  |
+| `tabla_origen` | Tabla del registro que originó la alerta | VARCHAR(50) |  |
+| `id_origen` | Identificador del registro que originó la alerta | INT |  |
+| `fecha_generacion` | Fecha y hora en que se generó | TIMESTAMP |  |
+| `atendida` | Indica si la alerta ya fue atendida | BOOLEAN |  |
+| `fecha_atencion` | Fecha y hora de atención | TIMESTAMP |  |
+| `id_usuario_atiende` | Usuario que atendió la alerta | INT | FOREIGN KEY |
+
+#### Tabla Reporte_Diario
+| Atributo | Descripción | Tipo de dato | Clave |
+|---|---|---|---|
+| `id_reporte` | Identificador único del reporte | INT | PRIMARY KEY |
+| `id_empresa` | Empresa del reporte | INT | FOREIGN KEY |
+| `fecha_reporte` | Día al que corresponde el reporte | DATE |  |
+| `alertas_pendientes` | Alertas sin atender | INT |  |
+| `alertas_criticas` | Alertas críticas sin atender | INT |  |
+| `insumos_bajo_minimo` | Insumos con stock en el mínimo o por debajo | INT |  |
+| `animales_vivos` | Animales individuales vivos | INT |  |
+| `animales_en_lotes` | Animales en lotes activos | INT |  |
+| `bajas_del_dia` | Muertes y descartes del día | INT |  |
+| `partos_proximos_7d` | Partos esperados en los próximos 7 días | INT |  |
+| `ventas_del_dia` | Monto de ventas pagadas del día | DECIMAL(12,2) |  |
+| `incidencias_abiertas` | Incidencias no cerradas | INT |  |
+| `siniestros_activos` | Siniestros activos | INT |  |
+| `perdidas_siniestro_mes` | Pérdida estimada por siniestros en el mes | DECIMAL(12,2) |  |
+| `nivel_riesgo` | Nivel de riesgo del día: Alto, Medio o Bajo | VARCHAR(10) |  |
+| `fecha_generacion` | Fecha y hora en que se generó el reporte | TIMESTAMP |  |
 
 ## 3.3. Enfoque Relacional
-Se presentan las relaciones encontradas entre las tablas:
+Se presentan las relaciones encontradas entre las tablas, agrupadas por módulo:
 
 | Entidad 1 | Relación | Entidad 2 | Descripción |
 |---|---|---|---|
 | Empresa | 1:M | Usuario | Una empresa tiene muchos usuarios; cada usuario pertenece a una empresa |
-| Trabajador | 1:M | Usuario | Un trabajador puede tener varios usuarios|
+| Trabajador | 1:0..1 | Usuario | Un trabajador tiene como máximo una cuenta de usuario y una cuenta corresponde como máximo a un trabajador de la misma empresa |
 | Usuario | 1:M | Usuario_Rol | Un usuario puede tener varias asignaciones de rol |
 | Rol | 1:M | Usuario_Rol | Un rol puede estar asignado a varios usuarios |
 | Usuario | M:N | Rol | Un usuario puede tener varios roles y un rol varios usuarios; se resuelve con Usuario_Rol |
 | Empresa | 1:M | Trabajador | Una empresa tiene muchos trabajadores; cada trabajador pertenece a una empresa |
-| Empresa | 1:M | Tipo_Labor | Cada empresa define sus propios tipos de labor|
+| Empresa | 1:M | Tipo_Labor | Cada empresa define sus propios tipos de labor |
 | Trabajador | 1:M | Registro_Labor | Un trabajador realiza muchos registros de labor |
 | Tipo_Labor | 1:M | Registro_Labor | Un tipo de labor puede aparecer en muchos registros |
+| Empresa | 1:M | Planificacion_Actividad | Una empresa programa muchas actividades |
+| Tipo_Labor | 1:M | Planificacion_Actividad | Un tipo de labor se usa en muchas planificaciones de la misma empresa |
+| Trabajador | 1:M | Planificacion_Actividad | Un trabajador tiene muchas actividades programadas en su empresa |
 | Empresa | 1:M | Parcela | Una empresa tiene muchas parcelas |
 | Parcela | 1:M | Ciclo_Siembra | Una parcela puede tener varios ciclos de siembra |
 | Especie_Cultivo | 1:M | Ciclo_Siembra | Un cultivo puede sembrarse en muchos ciclos |
-| Ciclo_Siembra | 1:M | Cosecha | Un ciclo de siembra puede generar varias cosechas |
+| Ciclo_Siembra | 1:M | Cosecha | Un ciclo de siembra puede generar varias cosechas (cortes) |
 | Especie_Animal | 1:M | Raza | Una especie tiene varias razas; cada raza pertenece a una especie |
 | Empresa | 1:M | Corral | Una empresa tiene varios corrales |
 | Empresa | 1:M | Animal | Una empresa posee muchos animales |
 | Raza | 1:M | Animal | Una raza clasifica muchos animales |
-| Corral | 1:M | Animal | Un corral alberga varios animales |
+| Corral | 1:M | Animal | Un corral alberga varios animales de la misma empresa |
 | Animal (padre) | 1:M | Animal (hijo) | Relación recursiva: un padre tiene muchas crías; cada animal tiene un padre o nulo |
 | Animal (madre) | 1:M | Animal (hijo) | Relación recursiva: una madre tiene muchas crías; cada animal tiene una madre o nulo |
+| Lote_Animal | 1:M | Animal | De un lote se pueden seleccionar varios animales como reproductores (`id_lote_origen`) |
+| Animal | 1:M | Historial_Animal | Un animal tiene muchos registros de cambios de corral o de estado vital |
 | Empresa | 1:M | Lote_Animal | Una empresa posee varios lotes de animales |
-| Raza | 1:M | Lote_Animal | Un lote tiene una raza predominante; una raza puede estar en varios lotes|
-| Corral | 1:M | Lote_Animal | Un corral puede alojar varios lotes |
-| Animal | 1:M | Control_Peso | Un animal puede tener varios pesajes|
-| Lote_Animal | 1:M | Control_Peso | Un lote puede tener varios pesajes |
+| Raza | 1:M | Lote_Animal | Un lote tiene una raza predominante; una raza puede estar en varios lotes |
+| Corral | 1:M | Lote_Animal | Un corral puede alojar varios lotes de la misma empresa |
+| Lote_Animal | 1:M | Movimiento_Lote | Un lote tiene muchos movimientos (muertes, ventas, traslados, sacas y descartes) |
+| Corral | 1:M | Movimiento_Lote | Un corral puede ser destino de varios traslados |
+| Trabajador | 1:M | Movimiento_Lote | Un trabajador registra varios movimientos de lote |
+| Detalle_Venta | 1:0..1 | Movimiento_Lote | La venta de un lote genera un movimiento de tipo Venta |
+| Afectacion_Siniestro | 1:0..1 | Movimiento_Lote | La pérdida de animales de un lote por un siniestro genera un movimiento de tipo Muerte |
+| Animal | 1:M | Control_Peso | Un animal puede tener varios pesajes |
+| Lote_Animal | 1:M | Control_Peso | Un lote puede tener varios pesajes por muestra |
 | Animal (padre) | 1:M | Empadre | Un macho reproductor puede participar en varios empadres |
 | Animal (madre) | 1:M | Empadre | Una hembra puede tener varios empadres |
-| Trabajador | 1:M | Empadre | Un trabajador supervisa varios empadres. |
-| Empadre | 1:1 | Parto | Lógicamente un empadre origina un parto |
+| Trabajador | 1:M | Empadre | Un trabajador supervisa varios empadres |
+| Empadre | 1:0..1 | Parto | Un empadre origina como máximo un parto (puede fallar o estar pendiente) |
+| Lote_Animal | 1:M | Parto | Las crías de varios partos pueden pasar a un mismo lote |
 | Especie_Animal | 1:M | Enfermedad | Una especie puede tener varias enfermedades catalogadas |
-| Animal | 1:M | Diagnostico | Un animal puede tener varios diagnósticos |
-| Enfermedad | 1:M | Diagnostico | Una enfermedad puede diagnosticarse en varios animales |
+| Animal | 1:M | Diagnostico | Un animal puede tener varios diagnósticos individuales |
+| Lote_Animal | 1:M | Diagnostico | Un lote puede tener varios diagnósticos de brote |
+| Enfermedad | 1:M | Diagnostico | Una enfermedad puede diagnosticarse muchas veces |
 | Trabajador | 1:M | Diagnostico | Un trabajador realiza varios diagnósticos |
 | Diagnostico | 1:M | Tratamiento_Sanitario | Un diagnóstico puede originar varios tratamientos |
 | Animal | 1:M | Tratamiento_Sanitario | Un animal puede recibir varios tratamientos |
-| Lote_Animal | 1:M | Tratamiento_Sanitario | Un lote puede recibir varios tratamientos |
+| Lote_Animal | 1:M | Tratamiento_Sanitario | Un lote puede recibir varios tratamientos masivos |
 | Enfermedad | 1:M | Tratamiento_Sanitario | Una enfermedad puede tratarse o prevenirse en varios tratamientos |
 | Trabajador | 1:M | Tratamiento_Sanitario | Un trabajador aplica varios tratamientos |
-| Especie_Animal | 1:M | Racion_Dieta | Una especie tiene varias raciones/dietas |
+| Especie_Animal | 1:M | Racion_Dieta | Una especie tiene varias raciones o dietas |
 | Racion_Dieta | 1:M | Consumo_Alimentacion | Una ración se usa en muchos consumos |
 | Animal | 1:M | Consumo_Alimentacion | Un animal puede tener varios consumos |
 | Lote_Animal | 1:M | Consumo_Alimentacion | Un lote puede tener varios consumos |
-| Corral (id_galpon) | 1:M | Consumo_Alimentacion | Un corral/galpón puede tener varios consumos |
+| Corral | 1:M | Consumo_Alimentacion | Un corral puede tener varios consumos |
+| Kardex_Inventario | 1:M | Consumo_Alimentacion | Una salida de alimento del almacén puede repartirse en varios consumos |
 | Empresa | 1:M | Insumo | Una empresa posee muchos insumos en inventario |
 | Categoria_Insumo | 1:M | Insumo | Una categoría agrupa muchos insumos |
 | Insumo | 1:M | Kardex_Inventario | Un insumo tiene muchos movimientos de kardex |
 | Trabajador | 1:M | Kardex_Inventario | Un trabajador registra o autoriza varios movimientos |
-| Kardex_Inventario | 1:M | Aplicacion_Insumo | Un movimiento de salida puede asociarse a aplicaciones |
+| Kardex_Inventario | 1:M | Aplicacion_Insumo | Una salida del almacén puede repartirse en varias aplicaciones |
 | Ciclo_Siembra | 1:M | Aplicacion_Insumo | Un ciclo agrícola puede tener varias aplicaciones de insumos |
 | Tratamiento_Sanitario | 1:M | Aplicacion_Insumo | Un tratamiento puede tener varias aplicaciones de insumos |
 | Trabajador | 1:M | Aplicacion_Insumo | Un trabajador aplica varios insumos |
 | Empresa | 1:M | Cliente | Una empresa registra muchos clientes |
 | Empresa | 1:M | Venta | Una empresa realiza muchas ventas |
-| Cliente | 1:M | Venta | Un cliente puede tener muchas ventas |
-| Usuario | 1:M | Venta | Un usuario registra muchas ventas |
+| Cliente | 1:M | Venta | Un cliente puede tener muchas ventas en la misma empresa |
+| Usuario | 1:M | Venta | Un usuario registra muchas ventas en su empresa |
 | Venta | 1:M | Detalle_Venta | Una venta tiene muchas líneas de detalle |
-| Animal | 1:M | Detalle_Venta | Un animal puede aparecer en líneas de detalle |
-| Lote_Animal | 1:M | Detalle_Venta | Un lote puede aparecer en líneas de detalle |
-| Cosecha | 1:M | Detalle_Venta | Una cosecha puede aparecer en líneas de detalle.|
-| Venta | M:N | Animal | Una venta puede incluir varios animales y un animal puede figurar en varias líneas/ventas; se resuelve con Detalle_Venta. |
-| Venta | M:N | Lote_Animal | Una venta puede incluir varios lotes y un lote puede figurar en varias líneas/ventas; se resuelve con Detalle_Venta. |
-| Venta | M:N | Cosecha | Una venta puede incluir varias cosechas y una cosecha puede figurar en varias líneas/ventas; se resuelve con Detalle_Venta. |
-| Empresa | 1:M | Planificacion_Actividad | Una empresa programa muchas actividades |
-| Tipo_Labor | 1:M | Planificacion_Actividad | Un tipo de labor se usa en muchas planificaciones |
-| Trabajador | 1:M | Planificacion_Actividad | Un trabajador tiene muchas actividades programadas |
+| Animal | 1:0..1 | Detalle_Venta | Un animal solo puede venderse una vez (luego queda en estado Vendido) |
+| Lote_Animal | 1:M | Detalle_Venta | Un lote puede venderse por partes en varias líneas o ventas |
+| Cosecha | 1:M | Detalle_Venta | Una cosecha puede venderse por partes en varias líneas o ventas |
+| Venta | M:N | Lote_Animal | Una venta puede incluir varios lotes y un lote puede figurar en varias ventas; se resuelve con Detalle_Venta |
+| Venta | M:N | Cosecha | Una venta puede incluir varias cosechas y una cosecha puede figurar en varias ventas; se resuelve con Detalle_Venta |
+| Tipo_Siniestro | 1:M | Evento_Siniestro | Un tipo de siniestro puede ocurrir muchas veces |
+| Empresa | 1:M | Evento_Siniestro | Una empresa tiene un historial de muchos siniestros |
+| Trabajador | 1:M | Evento_Siniestro | Un trabajador reporta varios siniestros |
+| Evento_Siniestro | 1:M | Afectacion_Siniestro | Un siniestro puede afectar varios elementos |
+| Parcela / Ciclo_Siembra / Corral / Lote_Animal / Animal | 1:M | Afectacion_Siniestro | Cada afectación corresponde exactamente a uno de estos elementos |
+| Empresa | 1:M | Tipo_Incidencia | Cada empresa define su catálogo de incidencias |
+| Tipo_Incidencia | 1:M | Incidencia | Un tipo de incidencia puede reportarse muchas veces |
+| Trabajador (reporta) | 1:M | Incidencia | Un trabajador reporta varias incidencias |
+| Trabajador (responsable) | 1:M | Incidencia | Un trabajador puede ser responsable de varias incidencias |
+| Parcela / Corral | 1:M | Incidencia | Una incidencia puede ubicarse en una parcela o en un corral |
+| Empresa | 1:M | Alerta | Una empresa recibe muchas alertas |
+| Usuario | 1:M | Alerta | Un usuario atiende varias alertas |
+| Empresa | 1:M | Reporte_Diario | Una empresa tiene un reporte por cada día |
+
+Las relaciones entre tablas que tienen `id_empresa` se implementan con llaves foráneas compuestas `(id_empresa, id_x)`, de manera que un registro solo puede relacionarse con registros de su misma empresa (por ejemplo, una venta no puede tener un cliente de otra empresa ni un animal puede tener un padre de otra empresa).
 
 ### 3.3.1. Diagrama Entidad-Relación Lógico
 
-![alt text](image-2.png)
+El diagrama lógico de las 41 entidades se mantiene como código PlantUML en [`diagramas/AgriTechDB_Logico.puml`](Capitulo_3_Diseno_de_Base_de_Datos/diagramas/AgriTechDB_Logico.puml). Las entidades se agrupan por módulo; `*` indica atributo obligatorio y `<<PK>>`/`<<FK>>` las llaves.
 
----
+![Diagrama entidad-relación lógico](image-2.png)
+
+### 3.3.2. Normalización
+
+El modelo cumple la **tercera forma normal (3FN)**:
+
+| Forma normal | Cómo se cumple |
+| :--- | :--- |
+| **1FN** | Todos los atributos son atómicos y no hay grupos repetidos: los roles de un usuario, las líneas de una venta, los pesajes, los movimientos de lote y las afectaciones de un siniestro están en tablas propias. |
+| **2FN** | Todas las tablas tienen clave primaria simple (identificador subrogado), excepto `Usuario_Rol`, cuyos atributos (`fecha_asignacion`, `estado`) dependen de la combinación completa de usuario y rol. No hay dependencias parciales. |
+| **3FN** | Ningún atributo no clave depende de otro atributo no clave. Los datos descriptivos están en catálogos (`Especie_Animal`, `Raza`, `Enfermedad`, `Tipo_Siniestro`, `Tipo_Incidencia`, etc.) y se referencian por llave foránea. |
+
+Decisiones revisadas durante la corrección del modelo:
+
+| Caso | Decisión | Justificación |
+| :--- | :--- | :--- |
+| `Detalle_Venta.subtotal` | Columna calculada `cantidad * precio_unitario` | Era un dato derivado almacenado; como columna calculada no puede contradecir a la cantidad y al precio. |
+| `Tratamiento_Sanitario.medicamento_aplicado` y `dosis` | Eliminadas | Repetían como texto lo que ya registra `Aplicacion_Insumo` (insumo del almacén y dosis aplicada). |
+| `Parto.estado` | Eliminado | Repetía el estado de la gestación, que ya está en `Empadre.estado_gestacion`. |
+| `Empadre.fecha_parto_esperada` | Se mantiene, calculada por trigger | Depende de la fecha del empadre y de los días de gestación de la especie; se guarda para consultar los partos próximos sin recalcular, y el trigger impide que quede inconsistente. |
+| `Venta.monto_total` y `Lote_Animal.cantidad_actual` | Desnormalización controlada | Son totales que se consultan en todos los reportes. Solo los actualizan los triggers (`trg_DetalleVenta_RecalcularMonto` y `trg_MovimientoLote_Aplicar`), y `Movimiento_Lote` deja el sustento de cada cambio de la cantidad. |
+| `id_empresa` en `Animal`, `Lote_Animal`, `Planificacion_Actividad`, `Venta`, etc. | Se mantiene | Permite la seguridad a nivel de fila (RLS) por empresa y las llaves foráneas compuestas que impiden relacionar datos de empresas distintas. No genera anomalías, porque las llaves compuestas obligan a que coincida con la empresa del registro relacionado. |
 
 # Capítulo IV: Implementación de base de datos
 
 ## 4.1. Sistema de gestión de base de datos
 El Sistema de Gestión de Bases de Datos Relacional (RDBMS) constituye la plataforma tecnológica central para la persistencia transaccional y analítica del sistema AgriTech. Su función es centralizar la gestión operativa de los fundos agropecuarios, reemplazando la dependencia de anotaciones manuales en cuadernos por un repositorio relacional estructurado, íntegro y auditable.
 
-El motor de base de datos asegura el cumplimiento riguroso de las propiedades ACID (Atomicidad, Consistencia, Aislamiento y Durabilidad), garantizando la integridad de datos entre las 32 entidades del dominio identificadas. Administra de forma consistente las transacciones de inventario en `Kardex_Inventario` y `Aplicacion_Insumo`, la asignación de tareas operativas (`Registro_Labor`, `Planificacion_Actividad`), la trazabilidad zootécnica y genealógica en `Animal`, `Empadre` y `Parto`, el control sanitario (`Diagnostico`, `Tratamiento_Sanitario`), y las transacciones comerciales en `Venta` y `Detalle_Venta`. Asimismo, provee el aislamiento necesario para soportar una arquitectura multiempresa (multi-tenant) a través de la entidad `Empresa`.
+El motor de base de datos asegura el cumplimiento riguroso de las propiedades ACID (Atomicidad, Consistencia, Aislamiento y Durabilidad), garantizando la integridad de datos entre las 41 entidades del dominio identificadas. Administra de forma consistente las transacciones de inventario en `Kardex_Inventario` y `Aplicacion_Insumo`, la asignación de tareas operativas (`Registro_Labor`, `Planificacion_Actividad`), la trazabilidad zootécnica y genealógica en `Animal`, `Empadre` y `Parto`, el control sanitario (`Diagnostico`, `Tratamiento_Sanitario`), y las transacciones comerciales en `Venta` y `Detalle_Venta`. Asimismo, provee el aislamiento necesario para soportar una arquitectura multiempresa (multi-tenant) a través de la entidad `Empresa`.
 
 ### 4.1.1. Evaluación y elección del sistema de gestión de base de datos relacional
 
@@ -795,7 +1071,7 @@ A continuación, se presenta la evidencia de la instancia de base de datos relac
 
 ### 4.2.1. Diagrama entidad-relación físico
 
-En esta sección se resume la materialización física de la arquitectura relacional de **AgriTech** en **Microsoft SQL Server (T-SQL)** para las 32 entidades del dominio (el detalle completo columna por columna se encuentra en [`4.2_Diagramas_de_datos.md`](Capitulo_4_Implementacion_de_base_de_datos/4.2_Diagramas_de_datos.md)).
+En esta sección se resume la materialización física de la arquitectura relacional de **AgriTech** en **Microsoft SQL Server (T-SQL)** para las 41 tablas del dominio (el detalle completo columna por columna se encuentra en [`4.2_Diagramas_de_datos.md`](Capitulo_4_Implementacion_de_base_de_datos/4.2_Diagramas_de_datos.md)).
 
 #### A. Convenciones de Mapeo Físico (T-SQL)
 
@@ -806,37 +1082,271 @@ En esta sección se resume la materialización física de la arquitectura relaci
 | `TIMESTAMP` | `DATETIME2(0)` | Precisión al segundo con `DEFAULT SYSDATETIME()` (evita el tipo obsoleto `ROWVERSION`). |
 | `TEXT` | `VARCHAR(MAX)` | Reemplaza al tipo obsoleto `TEXT` permitiendo funciones de cadena estándar. |
 | `DECIMAL(p,s)` | `DECIMAL(p,s)` | Precisión fija para montos, hectáreas, dosis y pesajes. |
+| Dato derivado | Columna calculada `PERSISTED` | `Detalle_Venta.subtotal = cantidad * precio_unitario`. |
+| Aislamiento multiempresa | FK compuestas `(id_empresa, id_x)` + RLS | Impiden relacionar datos de empresas distintas y filtran las filas por la empresa de la sesión. |
 | Integridad Referencial | `ON DELETE NO ACTION` | Evita rutas de cascada múltiples (*Error 1785* en SQL Server) hacia `Empresa`. |
 
-#### B. Resumen del Modelo Físico por Módulos (32 Tablas)
+#### B. Resumen del Modelo Físico por Módulos (41 Tablas)
 
-| Módulo | Tablas Implementadas (32) | Claves y Restricciones Clave (`PK`, `FK`, `NOT NULL`, `CHECK`, `DEFAULT`) |
+| Módulo | Tablas Implementadas (41) | Claves y Restricciones Clave (`PK`, `FK`, `NOT NULL`, `CHECK`, `DEFAULT`) |
 | :--- | :--- | :--- |
 | **1. Seguridad y Multiempresa** | `Empresa`, `Rol`, `Trabajador`, `Usuario`, `Usuario_Rol` | `PK` compuesta en `Usuario_Rol`; `CHECK` de RUC (11 dígitos), DNI (8 dígitos) y formato de `email`; `fecha_ingreso >= fecha_nacimiento`; valores `DEFAULT` de auditoría y estado activo. |
 | **2. Gestión Laboral y Planificación** | `Tipo_Labor`, `Registro_Labor`, `Planificacion_Actividad` | `horas_invertidas > 0 AND <= 24`; dominio de estados en planificación (`Pendiente`, `En Progreso`, `Completada`, `Vencida`). |
 | **3. Gestión Agrícola** | `Parcela`, `Especie_Cultivo`, `Ciclo_Siembra`, `Cosecha` | Áreas, días promedio y cosechas estrictamente positivos (`> 0`); validación cronológica `fecha_fin_esperada >= fecha_inicio`; estados controlados por `CHECK`. |
-| **4. Ganadería, Genealogía y Reproducción** | `Especie_Animal`, `Raza`, `Corral`, `Animal`, `Lote_Animal`, `Control_Peso`, `Empadre`, `Parto` | `FK` recursivas `id_padre` e `id_madre` en `Animal` con `CHECK` anti-autoreferencia; validación XOR en `Control_Peso` (animal o lote); `crias_vivas + crias_muertas > 0` en `Parto`. |
-| **5. Sanidad y Alimentación** | `Enfermedad`, `Diagnostico`, `Tratamiento_Sanitario`, `Racion_Dieta`, `Consumo_Alimentacion` | Dominios de gravedad y resultados (`Positivo`, `Negativo`, `Sospechoso`); regla XOR en `Tratamiento_Sanitario` (animal o lote) y XOR triple en `Consumo_Alimentacion` (animal, lote o corral). |
+| **4. Ganadería, Genealogía y Reproducción** | `Especie_Animal`, `Raza`, `Corral`, `Lote_Animal`, `Movimiento_Lote`, `Animal`, `Historial_Animal`, `Control_Peso`, `Empadre`, `Parto` | `FK` compuestas recursivas `id_padre` e `id_madre` en `Animal`; baja con fecha y causa; lote con sexo, etapa y estado; movimientos de lote (muerte, venta, traslado, saca, descarte); pesaje por muestra en lotes; `crias_vivas + crias_muertas > 0` en `Parto`. |
+| **5. Sanidad y Alimentación** | `Enfermedad`, `Diagnostico`, `Tratamiento_Sanitario`, `Racion_Dieta`, `Consumo_Alimentacion` | Dominios de gravedad y resultados (`Positivo`, `Negativo`, `Sospechoso`); diagnóstico y tratamiento a un animal o a un lote (con cantidad afectada o tratada); XOR triple en `Consumo_Alimentacion` (animal, lote o corral) y vínculo con la salida del Kardex. |
 | **6. Inventario e Insumos** | `Categoria_Insumo`, `Insumo`, `Kardex_Inventario`, `Aplicacion_Insumo` | Tipos de movimiento (`ENTRADA`, `SALIDA`, `MERMA`); `stock_minimo >= 0`; regla XOR en `Aplicacion_Insumo` (`Ciclo_Siembra` o `Tratamiento_Sanitario`). |
-| **7. Comercialización y Ventas** | `Cliente`, `Venta`, `Detalle_Venta` | Documentos (`DNI`, `RUC`, `Pasaporte`) y comprobantes (`Boleta`, `Factura`, `Recibo Interno`); regla XOR triple en `Detalle_Venta` (animal, lote o cosecha). |
+| **7. Comercialización y Ventas** | `Cliente`, `Venta`, `Detalle_Venta` | Documentos (`DNI`, `RUC`, `Pasaporte`) y comprobantes (`Boleta`, `Factura`, `Recibo Interno`); regla XOR triple en `Detalle_Venta` (animal, lote o cosecha) y `subtotal` calculado. |
+| **8. Siniestros** | `Tipo_Siniestro`, `Evento_Siniestro`, `Afectacion_Siniestro` | Categorías del catálogo; severidad y estado; cada afectación corresponde a una sola parcela, ciclo, corral, lote o animal; porcentaje de daño entre 0 y 100. |
+| **9. Incidencias** | `Tipo_Incidencia`, `Incidencia` | Prioridad (`Baja` a `Crítica`) y estado; una incidencia cerrada exige fecha de cierre y solución. |
+| **10. Alertas y Reportes** | `Alerta`, `Reporte_Diario` | Tipos y niveles de alerta; atención con fecha y usuario; un reporte por empresa y fecha con nivel de riesgo. |
 
 #### C. Estrategia de Restricciones `UNIQUE` e Índices Únicos Filtrados
 
 | Categoría | Restricciones / Índices Aplicados | Propósito en Arquitectura Multi-tenant |
 | :--- | :--- | :--- |
-| **Globales** | `UQ_Empresa_Ruc`, `UQ_Empresa_Nombre`, `UQ_Usuario_Email`, `UQ_Rol_NombreRol`, `UQ_EspecieCultivo_Nombre`, `UQ_EspecieAnimal_Nombre`, `UQ_CategoriaInsumo_Nombre` | Garantizan unicidad absoluta en credenciales de acceso, empresas SaaS y catálogos maestros del sistema. |
+| **Globales** | `UQ_Empresa_Ruc`, `UQ_Empresa_Nombre`, `UQ_Usuario_Email`, `UQ_Rol_NombreRol`, `UQ_EspecieCultivo_Nombre`, `UQ_EspecieAnimal_Nombre`, `UQ_CategoriaInsumo_Nombre`, `UQ_TipoSiniestro_Nombre` | Garantizan unicidad absoluta en credenciales de acceso, empresas SaaS y catálogos maestros del sistema. |
 | **Catálogo Jerárquico** | `UQ_Raza_Especie_Nombre`, `UQ_Enfermedad_Especie_Nombre`, `UQ_RacionDieta_Especie_Nombre` | Evitan duplicados dentro de una misma especie animal. |
-| **Compuestas *Multi-tenant*** | `UQ_Usuario_Empresa_NombreUsuario`, `UQ_Trabajador_Empresa_Dni`, `UQ_TipoLabor_Empresa_Nombre`, `UQ_Parcela_Empresa_Nombre`, `UQ_Corral_Empresa_Nombre`, `UQ_Animal_Empresa_CodigoArete`, `UQ_LoteAnimal_Empresa_Codigo`, `UQ_Insumo_Empresa_Nombre`, `UQ_Cliente_Empresa_Documento`, `UQ_Venta_Empresa_Comprobante` | Aíslan la unicidad por `id_empresa`, permitiendo que distintos fundos utilicen nombres equivalentes (ej. `"Hectárea 1"`) o compartan clientes/veterinarios sin colisiones. |
-| **Relación 1:1 y Operativas** | `UQ_Parto_Empadre`, `UQ_Empadre_Padre_Madre_Fecha`, `UQ_CicloSiembra_Parcela_Cultivo_Inicio`, `UQ_Planificacion_Trabajador_Horario` | Materializan la relación `1:1` entre `Empadre` y `Parto`, y previenen cruces de horario o registros duplicados en el mismo día. |
-| **Índices Únicos Filtrados (T-SQL)** | `UX_ControlPeso_Animal_Fecha`, `UX_ControlPeso_Lote_Fecha`, `UX_DetalleVenta_Venta_Animal`, `UX_DetalleVenta_Venta_Lote`, `UX_DetalleVenta_Venta_Cosecha` | Índices con cláusula `WHERE col IS NOT NULL` que impiden pesajes duplicados en el día o ítems repetidos en una venta sin bloquear valores `NULL` de las columnas XOR. |
+| **Compuestas *Multi-tenant*** | `UQ_Usuario_Empresa_NombreUsuario`, `UQ_Trabajador_Empresa_Dni`, `UQ_TipoLabor_Empresa_Nombre`, `UQ_Parcela_Empresa_Nombre`, `UQ_Corral_Empresa_Nombre`, `UQ_Animal_Empresa_CodigoArete`, `UQ_LoteAnimal_Empresa_Codigo`, `UQ_Insumo_Empresa_Nombre`, `UQ_Cliente_Empresa_Documento`, `UQ_Venta_Empresa_Comprobante`, `UQ_TipoIncidencia_Empresa_Nombre`, `UQ_<Tabla>_Empresa_Id` | Aíslan la unicidad por `id_empresa`, permitiendo que distintos fundos utilicen nombres equivalentes (ej. `"Hectárea 1"`) o compartan clientes/veterinarios sin colisiones. |
+| **Relación 1:1 y Operativas** | `UQ_Parto_Empadre`, `UQ_Empadre_Padre_Madre_Fecha`, `UQ_CicloSiembra_Parcela_Cultivo_Inicio`, `UQ_Planificacion_Trabajador_Horario`, `UQ_ReporteDiario_Empresa_Fecha` | Materializan la relación `1:0..1` entre `Empadre` y `Parto`, un reporte por empresa y día, y previenen cruces de horario o registros duplicados en el mismo día. |
+| **Índices Únicos Filtrados (T-SQL)** | `UX_ControlPeso_Animal_Fecha`, `UX_ControlPeso_Lote_Fecha`, `UX_DetalleVenta_Venta_Animal`, `UX_DetalleVenta_Venta_Lote`, `UX_DetalleVenta_Venta_Cosecha`, `UX_Usuario_Trabajador` | Índices con cláusula `WHERE col IS NOT NULL` que impiden pesajes duplicados en el día o ítems repetidos en una venta sin bloquear valores `NULL` de las columnas XOR. |
 
 #### D. Vista del Diagrama Entidad-Relación Físico
+
+El código PlantUML del diagrama se encuentra en [`AgriTechDB_Fisico.puml`](Capitulo_4_Implementacion_de_base_de_datos/diagramas/AgriTechDB_Fisico.puml).
 
 ![Diagrama Entidad-Relación Físico - AgriTechDB](Capitulo_4_Implementacion_de_base_de_datos/AgriTechDB_ERD_Fisico.svg)
 
 #### E. Evidencia de Implementación del Diagrama Físico
 
 ![Evidencia del Diagrama Físico en SQL Server](Capitulo_4_Implementacion_de_base_de_datos/evidencia_diagrama_fisico.png)
+
+## 4.3. Scripts de creación de la base de datos
+
+En esta sección se documentan los scripts **T-SQL (Microsoft SQL Server)** desarrollados para la implementación física de la base de datos **`AgriTechDB`**, su lógica automática (triggers y procedimientos) y la carga de datos de prueba. Los scripts se encuentran separados en archivos independientes dentro de la carpeta [`scripts/`](Capitulo_4_Implementacion_de_base_de_datos/scripts/).
+
+---
+
+### 4.3.1. Scripts de creación y carga de datos de la base de datos relacional
+
+#### Orden de ejecución
+
+| Orden | Archivo | Contenido |
+| :---: | :--- | :--- |
+| 1 | [`01_creacion_esquema_agritech.sql`](Capitulo_4_Implementacion_de_base_de_datos/scripts/01_creacion_esquema_agritech.sql) | Crea la base `AgriTechDB`, las 41 tablas, sus restricciones y la seguridad a nivel de fila (RLS) |
+| 2 | [`02_triggers_procedimientos.sql`](Capitulo_4_Implementacion_de_base_de_datos/scripts/02_triggers_procedimientos.sql) | Funciones, 20 triggers y 2 procedimientos almacenados |
+| 3 | [`03_carga_datos_agritech.sql`](Capitulo_4_Implementacion_de_base_de_datos/scripts/03_carga_datos_agritech.sql) | Datos de prueba de 3 empresas (junio a diciembre de 2026) y primera ejecución del proceso diario |
+| 4 | [`04_consultas/`](Capitulo_4_Implementacion_de_base_de_datos/scripts/04_consultas/) | Consultas de cada integrante (sección 4.4) |
+| 5 (opcional) | [`05_carga_masiva_rendimiento.sql`](Capitulo_4_Implementacion_de_base_de_datos/scripts/05_carga_masiva_rendimiento.sql) | Volumen de datos para medir y optimizar consultas |
+| — | [`06_programar_reporte_diario.bat`](Capitulo_4_Implementacion_de_base_de_datos/scripts/06_programar_reporte_diario.bat) | Ejecución diaria automática de las alertas programadas y del reporte diario |
+
+Los scripts se ejecutan en SQL Server Management Studio conectándose a la instancia `localhost` (o desde consola con `sqlcmd -S localhost -E -I -i <archivo>`). El script 01 elimina y vuelve a crear la base, por lo que toda la secuencia puede repetirse desde cero.
+
+---
+
+#### A. Script de Creación del Esquema (DDL)
+
+- **Archivo fuente:** [`scripts/01_creacion_esquema_agritech.sql`](Capitulo_4_Implementacion_de_base_de_datos/scripts/01_creacion_esquema_agritech.sql)
+- **Base de datos creada:** `AgriTechDB`
+
+El script crea las **41 tablas** en orden de dependencias, con 90 llaves foráneas y las restricciones `CHECK`, `UNIQUE` y `DEFAULT` detalladas en la sección 4.2.1:
+
+| Módulo | Tablas | Aspectos clave implementados |
+| :--- | :--- | :--- |
+| **1. Seguridad y Multiempresa** | `Empresa`, `Rol`, `Trabajador`, `Usuario`, `Usuario_Rol` | `CHECK` de RUC (11 dígitos) y DNI (8 dígitos); `UNIQUE` por empresa; relación 1:0..1 entre `Trabajador` y `Usuario` con el índice único filtrado `UX_Usuario_Trabajador` y llave foránea compuesta. |
+| **2. Gestión Laboral y Planificación** | `Tipo_Labor`, `Registro_Labor`, `Planificacion_Actividad` | Horas entre 0 y 24; llaves compuestas para que la labor y el trabajador sean de la misma empresa; `UNIQUE` que impide cruces de horario. |
+| **3. Gestión Agrícola** | `Parcela`, `Especie_Cultivo`, `Ciclo_Siembra`, `Cosecha` | Coherencia de fechas; ciclo "En curso" sin fecha de fin real; estado "Siniestrado"; unidades (`kg`, `t`, `saco`) y calidades de cosecha. |
+| **4. Ganadería, Genealogía y Reproducción** | `Especie_Animal`, `Raza`, `Corral`, `Lote_Animal`, `Movimiento_Lote`, `Animal`, `Historial_Animal`, `Control_Peso`, `Empadre`, `Parto` | Días de gestación por especie; tipo de corral; sexo, etapa y estado del lote; movimientos de lote; padre y madre con llaves compuestas recursivas; baja del animal con fecha y causa; pesaje por muestra en lotes; parto con lote de destino. |
+| **5. Sanidad y Alimentación** | `Enfermedad`, `Diagnostico`, `Tratamiento_Sanitario`, `Racion_Dieta`, `Consumo_Alimentacion` | Diagnóstico y tratamiento a un animal o a un lote (con cantidad afectada o tratada); tipos de tratamiento; consumo vinculado a la salida del almacén. |
+| **6. Inventario e Insumos** | `Categoria_Insumo`, `Insumo`, `Kardex_Inventario`, `Aplicacion_Insumo` | Movimientos `ENTRADA`, `SALIDA` y `MERMA`; aplicación en un ciclo o en un tratamiento (exclusivos). |
+| **7. Comercialización y Ventas** | `Cliente`, `Venta`, `Detalle_Venta` | Cliente y usuario de la misma empresa que la venta; `subtotal` como columna calculada; un animal se vende con cantidad 1 y un lote en cantidades enteras. |
+| **8. Siniestros** | `Tipo_Siniestro`, `Evento_Siniestro`, `Afectacion_Siniestro` | Catálogo por categoría (climático, geológico/hídrico, biológico, otro); severidad y estado; cada afectación corresponde a una sola parcela, ciclo, corral, lote o animal. |
+| **9. Incidencias** | `Tipo_Incidencia`, `Incidencia` | Prioridad y estado; una incidencia cerrada exige fecha de cierre y solución. |
+| **10. Alertas y Reportes** | `Alerta`, `Reporte_Diario` | Tipos y niveles de alerta; una alerta atendida exige fecha de atención; un reporte por empresa y día. |
+
+**Seguridad a nivel de fila (RLS).** El script crea el esquema `seguridad` con:
+
+- `seguridad.fn_Filtro_Empresa(@id_empresa)`: función de predicado que permite ver una fila si el usuario es `db_owner` o si su sesión pertenece a esa empresa.
+- `seguridad.sp_Establecer_Empresa @id_empresa`: guarda la empresa de la sesión con `sp_set_session_context`.
+- `seguridad.Politica_Multiempresa`: política que filtra las tablas con `id_empresa` y bloquea insertar filas de otra empresa.
+
+```sql
+-- Ejemplo: un usuario de la aplicación solo ve los datos de su empresa
+EXEC seguridad.sp_Establecer_Empresa @id_empresa = 2;
+SELECT * FROM dbo.Animal;   -- solo devuelve animales de la empresa 2
+```
+
+##### Evidencia de Compilación del Script DDL
+
+> *Espacio reservado para la captura de pantalla de compilación exitosa de `01_creacion_esquema_agritech.sql` en SQL Server Management Studio (SSMS), donde se vea el nombre del servidor y la base `AgriTechDB`.*
+
+<!-- ![Evidencia de compilación DDL](Capitulo_4_Implementacion_de_base_de_datos/evidencia_ddl_sql_server.png) -->
+
+---
+
+#### B. Script de Triggers y Procedimientos Almacenados
+
+- **Archivo fuente:** [`scripts/02_triggers_procedimientos.sql`](Capitulo_4_Implementacion_de_base_de_datos/scripts/02_triggers_procedimientos.sql)
+- **Prerrequisito:** `01_creacion_esquema_agritech.sql`
+
+Las reglas de negocio que involucran varias tablas (sección 2.2.3) no pueden validarse con un `CHECK`, por eso se implementan con triggers. Todos son `AFTER`, trabajan por conjuntos (`inserted` / `deleted`), y cuando una regla no se cumple lanzan un error con `THROW` (códigos 50001 a 50110), lo que revierte la operación completa.
+
+##### Funciones de apoyo
+
+| Función | Devuelve |
+| :--- | :--- |
+| `dbo.fn_Stock_Insumo(@id_insumo)` | Stock actual: entradas menos salidas y mermas del Kardex |
+| `dbo.fn_Cantidad_Usada_Kardex(@id_kardex)` | Cantidad ya usada de una salida de almacén (aplicaciones más consumos, convertidos a kg) |
+| `dbo.fn_Ocupacion_Corral(@id_corral)` | Animales vivos del corral más los animales de sus lotes activos |
+
+##### Triggers
+
+| Trigger | Tabla y evento | Tipo | Qué hace |
+| :--- | :--- | :--- | :--- |
+| `trg_RegistroLabor_Validar` | `Registro_Labor` (INSERT, UPDATE) | Control | Trabajador y labor de la misma empresa; fecha no anterior al ingreso del trabajador |
+| `trg_CicloSiembra_Validar` | `Ciclo_Siembra` (INSERT, UPDATE) | Control y procesamiento | Área sembrada y suma de ciclos en curso dentro del tamaño de la parcela; actualiza el estado de la parcela (En uso / Disponible) |
+| `trg_Animal_Validar` | `Animal` (INSERT, UPDATE) | Control y procesamiento | Padre macho, madre hembra, misma especie y nacidos antes; lote de origen de la misma especie; alerta si el corral supera su capacidad |
+| `trg_Animal_Historial` | `Animal` (UPDATE) | **Histórico** | Registra en `Historial_Animal` cada cambio de corral o de estado vital con el valor anterior, el nuevo, la fecha y el usuario |
+| `trg_LoteAnimal_Validar` | `Lote_Animal` (INSERT, UPDATE) | Control y procesamiento | Al crear, cantidad actual igual a la inicial; impide modificar la cantidad actual directamente; alerta de capacidad del corral |
+| `trg_MovimientoLote_Aplicar` | `Movimiento_Lote` (INSERT) | Control y procesamiento | Lote activo, fecha válida y misma empresa; resta los animales, impide cantidades negativas, cierra el lote en cero y cambia el corral en los traslados |
+| `trg_MovimientoLote_Inmutable` | `Movimiento_Lote` (UPDATE, DELETE) | Control | Los movimientos no se modifican ni se eliminan |
+| `trg_Empadre_Procesar` | `Empadre` (INSERT, UPDATE) | Control y procesamiento | Macho y hembra vivos, de la misma especie y empresa; calcula la fecha esperada de parto; detecta consanguinidad hasta 3 generaciones con una CTE recursiva y genera una alerta crítica |
+| `trg_Parto_Procesar` | `Parto` (INSERT, UPDATE) | Control y procesamiento | Parto posterior al empadre y no fallido; lote de destino activo, de la misma especie y empresa; confirma la gestación |
+| `trg_Diagnostico_Procesar` | `Diagnostico` (INSERT, UPDATE) | Control y procesamiento | Enfermedad de la especie, veterinario de la empresa, afectados no mayores al lote; alerta sanitaria en positivos graves o brotes |
+| `trg_Tratamiento_Validar` | `Tratamiento_Sanitario` (INSERT, UPDATE) | Control | Coincidencia con su diagnóstico, especie, empresa y tamaño del lote |
+| `trg_Consumo_Validar` | `Consumo_Alimentacion` (INSERT, UPDATE) | Control | Ración de la especie; salida de almacén de la misma empresa y suficiente |
+| `trg_Kardex_ControlStock` | `Kardex_Inventario` (INSERT, UPDATE, DELETE) | Control y procesamiento | Impide stock negativo; trabajador de la empresa del insumo; alerta de reposición al llegar al stock mínimo |
+| `trg_AplicacionInsumo_Validar` | `Aplicacion_Insumo` (INSERT, UPDATE) | Control | Proviene de una salida, de la misma empresa, sin exceder lo que salió |
+| `trg_DetalleVenta_Procesar` | `Detalle_Venta` (INSERT) | Control y procesamiento | Producto de la empresa de la venta; animal vivo → "Vendido"; lote → movimiento de venta; cosecha sin exceder lo obtenido |
+| `trg_DetalleVenta_Bloquear` | `Detalle_Venta` (UPDATE, DELETE) | Control | Las líneas de animales o lotes no se modifican ni eliminan; control de cosecha al editar |
+| `trg_DetalleVenta_RecalcularMonto` | `Detalle_Venta` (INSERT, UPDATE, DELETE) | Procesamiento | Recalcula `Venta.monto_total` |
+| `trg_EventoSiniestro_Alerta` | `Evento_Siniestro` (INSERT) | Procesamiento | Alerta según la severidad del siniestro |
+| `trg_AfectacionSiniestro_Procesar` | `Afectacion_Siniestro` (INSERT) | Control y procesamiento | Misma empresa; ciclo al 100 % → "Siniestrado"; animal al 100 % → "Muerto"; pérdida en lote → movimiento de muerte |
+| `trg_Incidencia_Alerta` | `Incidencia` (INSERT, UPDATE) | Procesamiento | Alerta cuando una incidencia es o pasa a ser crítica |
+
+Algunos triggers se encadenan: una venta de lote (`trg_DetalleVenta_Procesar`) o un siniestro que afecta un lote (`trg_AfectacionSiniestro_Procesar`) insertan un movimiento de lote, que a su vez descuenta los animales mediante `trg_MovimientoLote_Aplicar`.
+
+##### Procedimientos almacenados
+
+| Procedimiento | Técnicas | Qué hace |
+| :--- | :--- | :--- |
+| `dbo.sp_Generar_Alertas_Programadas @fecha` | Transacción, `TRY...CATCH`, `THROW`, `OUTPUT` | Revisa lo que depende del paso del tiempo: partos esperados en los próximos 7 días, actividades planificadas vencidas (las marca como "Vencida") y ciclos que superaron su fecha de fin esperada |
+| `dbo.sp_Generar_Reporte_Diario @fecha` | **Cursor**, **IF-ELSE**, transacción, `TRY...CATCH`, `THROW` | Recorre las empresas activas y guarda en `Reporte_Diario` sus indicadores del día (alertas, stock, animales, bajas, partos próximos, ventas, incidencias, siniestros y pérdidas del mes); clasifica el nivel de riesgo en Alto, Medio o Bajo y devuelve el reporte |
+
+##### Evidencia de Compilación del Script de Triggers y Procedimientos
+
+> *Espacio reservado para la captura de pantalla de la compilación exitosa de `02_triggers_procedimientos.sql` en SSMS.*
+
+<!-- ![Evidencia de triggers y procedimientos](Capitulo_4_Implementacion_de_base_de_datos/evidencia_triggers_sql_server.png) -->
+
+---
+
+#### C. Script de Carga de Datos de Prueba (DML)
+
+- **Archivo fuente:** [`scripts/03_carga_datos_agritech.sql`](Capitulo_4_Implementacion_de_base_de_datos/scripts/03_carga_datos_agritech.sql)
+- **Prerrequisito:** scripts 01 y 02
+
+Los datos se insertan en el orden en que ocurren en el negocio, de modo que los triggers los procesan: el script **no** escribe los totales de venta, la cantidad actual de los lotes, las fechas esperadas de parto, los estados de parcelas y ciclos ni las alertas; todo ello lo calculan los triggers.
+
+1. **Tres empresas:** `Fundo AgroProyectados S.A.C.` (Lurín), `Granja San Isidro E.I.R.L.` (Huarochirí) y `Asociación Agropecuaria Valle del Mantaro` (Huancayo), con 8 trabajadores, 5 usuarios y 3 roles.
+2. **Agrícola:** 6 parcelas, 4 cultivos (maíz chala, alfalfa, avena forrajera y papa), 7 ciclos y 4 cosechas; un ciclo atrasado genera una alerta agrícola.
+3. **Ganadería:** 3 especies (vacuno, cuy y ovino), 13 animales individuales con un linaje de 3 generaciones (`VAC-001` y `VAC-002` → `VAC-003` → `VAC-005`), 6 lotes, pesajes individuales y por muestra, 8 empadres (uno consanguíneo, `VAC-001` x `VAC-005`, que genera alerta crítica) y 3 partos.
+4. **Sanidad y alimentación:** diagnósticos individuales y brotes en lotes (salmonelosis y sarna), tratamientos con insumos del almacén y consumos de alimento vinculados a sus salidas del Kardex.
+5. **Inventario:** 10 insumos y 22 movimientos de Kardex; tres insumos quedan en su stock mínimo y generan alertas de reposición.
+6. **Siniestros:** catálogo de 9 tipos y 4 eventos (sequía, dos heladas y una plaga); la helada del Mantaro destruye un ciclo de papa (queda "Siniestrado") y mata 2 ovinos del lote.
+7. **Ventas:** 6 clientes, 7 ventas y 10 líneas de detalle (animales, lotes y cosechas); el toro `VAC-007` pasa a "Vendido" y los lotes se descuentan automáticamente.
+8. **Incidencias:** 6 tipos y 5 incidencias; una incidencia crítica (ingreso de ratas) genera alerta.
+9. **Proceso diario:** al final se ejecutan `sp_Generar_Alertas_Programadas` y `sp_Generar_Reporte_Diario`.
+
+##### Evidencia de Ejecución del Script DML
+
+> *Espacio reservado para la captura de pantalla de la carga exitosa de `03_carga_datos_agritech.sql` en SSMS, incluyendo el reporte diario devuelto al final.*
+
+<!-- ![Evidencia de ejecución DML](Capitulo_4_Implementacion_de_base_de_datos/evidencia_dml_sql_server.png) -->
+
+---
+
+#### D. Carga Masiva para Medición de Rendimiento (opcional)
+
+- **Archivo fuente:** [`scripts/05_carga_masiva_rendimiento.sql`](Capitulo_4_Implementacion_de_base_de_datos/scripts/05_carga_masiva_rendimiento.sql)
+
+Agrega más de 350 000 filas (pesajes, labores, movimientos de Kardex, consumos, incidencias, siniestros y ventas) para que las mediciones con `SET STATISTICS IO, TIME` y el plan de ejecución muestren el efecto de los índices propuestos en la sección 4.4. Se ejecuta después de tomar las capturas de la carga de prueba, porque cambia los totales de las consultas.
+
+---
+
+#### E. Programación del Reporte Diario
+
+SQL Server Express no incluye SQL Server Agent, por lo que el proceso diario se programa con el **Programador de tareas de Windows**. El archivo [`06_programar_reporte_diario.bat`](Capitulo_4_Implementacion_de_base_de_datos/scripts/06_programar_reporte_diario.bat) ejecuta ambos procedimientos con `sqlcmd` y guarda un registro en `scripts/logs/`. La tarea se crea una sola vez con:
+
+```bat
+schtasks /Create /SC DAILY /ST 06:00 /TN "AgriTech_ReporteDiario" /TR "\"<ruta>\06_programar_reporte_diario.bat\""
+```
+
+Así, cada mañana el productor dispone de las alertas actualizadas y del reporte del día para tomar decisiones.
+
+## 4.4. Consultas
+
+En esta sección se documentan las consultas operativas y analíticas desarrolladas en **T-SQL (Microsoft SQL Server)** sobre la base de datos **`AgriTechDB`**, orientadas a validar el cumplimiento de los requisitos funcionales (**RF-01** a **RF-14**) y el rendimiento del modelo físico implementado.
+
+---
+
+### 4.4.1. Consultas para la base de datos relacional
+
+- **Carpeta fuente:** [`scripts/04_consultas/`](Capitulo_4_Implementacion_de_base_de_datos/scripts/04_consultas/), con un archivo por integrante (`alvaro.sql`, `mauricio.sql`, `renzo.sql` y `jose.sql`).
+- **Prerrequisito:** haber ejecutado los scripts 01, 02 y 03 descritos en la sección 4.3.
+
+Cada integrante desarrolla consultas sobre los módulos de su área, incluyendo un procedimiento de reporte con `HAVING`, subconsultas y manejo de errores, y un procedimiento con cursor, `IF-ELSE` y manejo de errores. Cada integrante usa su propio rango de códigos de error para `THROW` (Alvaro 51000, Mauricio 52000, Renzo 53000 y José 54000). Los triggers y los procedimientos del proceso diario se describen en la sección 4.3.1.
+
+#### A. Consultas base
+
+| N.º | Nombre de la Consulta | Integrante | Requisitos | Tablas Involucradas | Técnica T-SQL y Lógica Desarrollada |
+| :---: | :--- | :--- | :--- | :--- | :--- |
+| **1** | **Árbol Genealógico Recursivo y Detección de Consanguinidad** | Alvaro | RF-04, RF-05 | `Animal` | **CTE recursiva** (`WITH Ancestros`) que recorre `id_padre` e `id_madre` para detectar si el macho candidato (`VAC-001`) es ancestro de la hembra (`VAC-005`). Es la misma lógica que usa `trg_Empadre_Procesar`. |
+| **4** | **Evolución de Ganancia de Peso (GDP)** | Alvaro | RF-03 | `Control_Peso`, `Animal`, `Raza` | **Funciones de ventana** (`LAG() OVER (PARTITION BY id_animal ORDER BY fecha_pesaje)`) y `DATEDIFF` para calcular la ganancia total y la ganancia diaria de peso. |
+| **5** | **Eficiencia Reproductiva y Natalidad** | Alvaro | RF-04 | `Empadre`, `Animal` (doble alias), `Parto` | `LEFT JOIN` entre empadres y partos; muestra la fecha esperada de parto calculada por trigger y el porcentaje de supervivencia neonatal. |
+| **2** | **Control de Stock Actual y Alertas de Reposición** | Mauricio | RF-02 | `Insumo`, `Empresa`, `Categoria_Insumo`, `Kardex_Inventario` | Agregación condicional (`SUM(CASE ...)`) con `COALESCE(..., 0)`, de modo que un insumo sin movimientos aparece con stock 0 y en estado `REPONER STOCK`. |
+| **3** | **Trazabilidad y Costo de Insumos por Parcela y Ciclo** | Mauricio | RF-01, RF-02 | `Aplicacion_Insumo`, `Kardex_Inventario`, `Insumo`, `Ciclo_Siembra`, `Parcela`, `Especie_Cultivo` | Unión de varias tablas que calcula dosis aplicadas, costo total (`dosis_aplicada * costo_unitario`) y costo por hectárea sembrada. |
+| **9** | **Productividad Laboral y Cumplimiento de Planificación** | Mauricio | RF-08 | `Trabajador`, `Registro_Labor`, `Planificacion_Actividad` | Subconsultas agregadas unidas por `LEFT JOIN` para cruzar horas trabajadas con tareas programadas, completadas y vencidas. |
+| **6** | **Historial Clínico y Tratamientos Sanitarios** | Renzo | RF-06 | `Diagnostico`, `Animal`, `Lote_Animal`, `Enfermedad`, `Especie_Animal`, `Tratamiento_Sanitario`, `Aplicacion_Insumo`, `Kardex_Inventario`, `Insumo`, `Trabajador` | Diagnósticos individuales y brotes en lote; el medicamento y la dosis se obtienen del inventario (`Aplicacion_Insumo` → `Kardex_Inventario` → `Insumo`). |
+| **7** | **Desviación del Consumo frente a la Ración Recomendada** | Renzo | RF-07 | `Consumo_Alimentacion`, `Racion_Dieta`, `Animal`, `Lote_Animal`, `Corral`, `Movimiento_Lote` | CTE que convierte gramos a kilogramos y multiplica la ración por animal por los animales que tenía el lote ese día (cantidad actual más salidas posteriores) para medir la variación. |
+| **8** | **Ingresos Comerciales por Línea de Producto** | José | RF-08, RF-09 | `Venta`, `Detalle_Venta` | Clasificación con `CASE` sobre las columnas exclusivas (`id_animal`, `id_lote_animal`, `id_cosecha`) para totalizar comprobantes, volúmenes e ingresos de ventas pagadas. |
+| **10** | **Resumen Ejecutivo Multiempresa** | José | RF-08, RF-11 | `Empresa`, `Parcela`, `Animal`, `Lote_Animal`, `Venta`, `Alerta` | Subconsultas correlacionadas por empresa: parcelas, animales vivos, lotes activos, animales en lotes, ventas acumuladas y alertas pendientes. |
+
+##### Evidencia de Ejecución de las Consultas Base
+
+> *Espacio reservado para las capturas de pantalla de ejecución y resultados de cada archivo de `scripts/04_consultas/` en SQL Server Management Studio (SSMS).*
+
+---
+
+#### B. Consultas de cada integrante
+
+> *Cada integrante completa su subsección con sus consultas adicionales (enunciado, código o referencia al archivo, captura del resultado e interpretación).*
+
+##### B.1. Alvaro – Ganadería y genética
+
+##### B.2. Mauricio – Agrícola, inventario, labores y siniestros
+
+##### B.3. Renzo – Sanidad, alimentación e incidencias
+
+##### B.4. José – Ventas y gerencial
+
+---
+
+#### C. Medición y Optimización del Rendimiento
+
+Cada integrante mide al menos una de sus consultas con el volumen de datos de `05_carga_masiva_rendimiento.sql`:
+
+1. Activar el plan de ejecución real en SSMS (Ctrl + M) y ejecutar `SET STATISTICS IO, TIME ON`.
+2. Ejecutar la consulta y anotar las lecturas lógicas, el tiempo de CPU y el tiempo transcurrido, y si el plan usa *Index Scan* o *Index Seek*.
+3. Proponer un índice no agrupado según el plan (columnas del `WHERE` y del `JOIN` como clave, y columnas del `SELECT` en `INCLUDE`).
+4. Volver a ejecutar y comparar el antes y el después.
+
+| Integrante | Consulta medida | Índice propuesto | Lecturas lógicas (antes → después) | Tiempo de CPU (antes → después) | Operador del plan (antes → después) |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| Alvaro | | | | | |
+| Mauricio | | | | | |
+| Renzo | | | | | |
+| José | | | | | |
 
 # Bibliografía
 

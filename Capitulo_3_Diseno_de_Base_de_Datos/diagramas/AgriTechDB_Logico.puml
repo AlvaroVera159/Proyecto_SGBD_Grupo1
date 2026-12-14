@@ -1,0 +1,602 @@
+@startuml AgriTechDB_Logico
+' Generado a partir de los metadatos de AgriTechDB (41 tablas).
+' Renderizar con PlantUML (extensión PlantUML de VS Code o https://www.plantuml.com).
+hide circle
+skinparam linetype ortho
+skinparam shadowing false
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #2E5E3E
+  ArrowColor #555555
+}
+left to right direction
+
+package "Seguridad, Accesos y Multiempresa" {
+  entity Empresa {
+    * id_empresa <<PK>>
+    --
+    * ruc
+    * nombre
+    * direccion
+    * estado
+  }
+  entity Usuario {
+    * id_usuario <<PK>>
+    --
+    * id_empresa <<FK>>
+    id_trabajador <<FK>>
+    * email
+    * contrasena_hash
+    * nombre_usuario
+    * fecha_creacion
+    ultimo_acceso
+    * estado
+  }
+  entity Rol {
+    * id_rol <<PK>>
+    --
+    * nombre_rol
+    descripcion
+    * estado
+  }
+  entity Usuario_Rol {
+    * id_usuario <<FK>> <<PK>>
+    * id_rol <<FK>> <<PK>>
+    --
+    * fecha_asignacion
+    * estado
+  }
+}
+
+package "Gestión Laboral y Planificación" {
+  entity Trabajador {
+    * id_trabajador <<PK>>
+    --
+    * id_empresa <<FK>>
+    * dni
+    * nombres
+    * apellidos
+    telefono
+    direccion
+    * fecha_nacimiento
+    * fecha_ingreso
+    * cargo
+    * estado
+  }
+  entity Tipo_Labor {
+    * id_tipo_labor <<PK>>
+    --
+    * id_empresa <<FK>>
+    * nombre_labor
+    descripcion
+    * estado
+  }
+  entity Registro_Labor {
+    * id_registro_labor <<PK>>
+    --
+    * id_trabajador <<FK>>
+    * id_tipo_labor <<FK>>
+    * fecha_labor
+    * horas_invertidas
+    observaciones
+    * fecha_registro
+    * estado
+  }
+  entity Planificacion_Actividad {
+    * id_planificacion <<PK>>
+    --
+    * id_empresa <<FK>>
+    * id_tipo_labor <<FK>>
+    * id_trabajador <<FK>>
+    * fecha_programada
+    * hora_programada
+    * estado_ejecucion
+    observaciones
+  }
+}
+
+package "Gestión Agrícola" {
+  entity Parcela {
+    * id_parcela <<PK>>
+    --
+    * id_empresa <<FK>>
+    * nombre_parcela
+    * tamano_hectareas
+    ubicacion
+    tipo_suelo
+    * estado
+    observaciones
+  }
+  entity Especie_Cultivo {
+    * id_especie_cultivo <<PK>>
+    --
+    * nombre_cultivo
+    descripcion
+    * tipo_cultivo
+    * ciclo_dias_promedio
+    * estado
+  }
+  entity Ciclo_Siembra {
+    * id_ciclo_siembra <<PK>>
+    --
+    * id_parcela <<FK>>
+    * id_especie_cultivo <<FK>>
+    * fecha_inicio
+    * fecha_fin_esperada
+    fecha_fin_real
+    * area_sembrada
+    * estado
+    observaciones
+  }
+  entity Cosecha {
+    * id_cosecha <<PK>>
+    --
+    * id_ciclo_siembra <<FK>>
+    * fecha_cosecha
+    * cantidad_obtenida
+    * unidad_medida
+    * calidad
+    observaciones
+    * fecha_registro
+  }
+}
+
+package "Gestión Ganadera, Genealogía y Reproducción" {
+  entity Especie_Animal {
+    * id_especie_animal <<PK>>
+    --
+    * nombre_especie
+    descripcion
+    * dias_gestacion
+    * estado
+  }
+  entity Raza {
+    * id_raza <<PK>>
+    --
+    * id_especie_animal <<FK>>
+    * nombre_raza
+    descripcion
+    * estado
+  }
+  entity Corral {
+    * id_corral <<PK>>
+    --
+    * id_empresa <<FK>>
+    * nombre_corral
+    * tipo_corral
+    * capacidad_maxima
+    ubicacion
+    * estado
+  }
+  entity Lote_Animal {
+    * id_lote_animal <<PK>>
+    --
+    * id_empresa <<FK>>
+    * id_raza <<FK>>
+    * id_corral <<FK>>
+    * codigo_lote
+    * sexo
+    * etapa
+    * fecha_creacion
+    fecha_cierre
+    * cantidad_inicial
+    * cantidad_actual
+    * proposito
+    * estado
+  }
+  entity Movimiento_Lote {
+    * id_movimiento_lote <<PK>>
+    --
+    * id_lote_animal <<FK>>
+    id_trabajador <<FK>>
+    * tipo_movimiento
+    cantidad
+    id_corral_destino <<FK>>
+    id_detalle_venta <<FK>>
+    id_afectacion <<FK>>
+    * fecha_movimiento
+    motivo
+    * fecha_registro
+  }
+  entity Animal {
+    * id_animal <<PK>>
+    --
+    * id_empresa <<FK>>
+    * id_raza <<FK>>
+    * id_corral <<FK>>
+    id_padre <<FK>>
+    id_madre <<FK>>
+    id_lote_origen <<FK>>
+    * codigo_arete
+    * sexo
+    * fecha_nacimiento
+    * proposito
+    * estado_vital
+    fecha_baja
+    causa_baja
+  }
+  entity Historial_Animal {
+    * id_historial <<PK>>
+    --
+    * id_animal <<FK>>
+    * campo_modificado
+    valor_anterior
+    valor_nuevo
+    * fecha_cambio
+    * usuario_bd
+  }
+  entity Control_Peso {
+    * id_control_peso <<PK>>
+    --
+    id_animal <<FK>>
+    id_lote_animal <<FK>>
+    * fecha_pesaje
+    * peso_registrado
+    * unidad_medida
+    cantidad_pesada
+    observaciones
+  }
+  entity Empadre {
+    * id_empadre <<PK>>
+    --
+    * id_padre <<FK>>
+    * id_madre <<FK>>
+    * id_trabajador <<FK>>
+    * fecha_empadre
+    * tipo_empadre
+    fecha_parto_esperada
+    * estado_gestacion
+  }
+  entity Parto {
+    * id_parto <<PK>>
+    --
+    * id_empadre <<FK>>
+    id_lote_destino <<FK>>
+    * fecha_parto_real
+    * crias_vivas
+    * crias_muertas
+    * peso_camada_total
+    complicaciones
+  }
+}
+
+package "Sanidad y Alimentación" {
+  entity Enfermedad {
+    * id_enfermedad <<PK>>
+    --
+    * id_especie_animal <<FK>>
+    * nombre_enfermedad
+    descripcion
+    * tipo_enfermedad
+    sintomas
+    * gravedad
+    * estado
+  }
+  entity Diagnostico {
+    * id_diagnostico <<PK>>
+    --
+    id_animal <<FK>>
+    id_lote_animal <<FK>>
+    * id_enfermedad <<FK>>
+    * id_trabajador <<FK>>
+    * fecha_diagnostico
+    * resultado
+    cantidad_afectada
+    observaciones
+    * estado
+  }
+  entity Tratamiento_Sanitario {
+    * id_tratamiento <<PK>>
+    --
+    id_diagnostico <<FK>>
+    id_animal <<FK>>
+    id_lote_animal <<FK>>
+    id_enfermedad <<FK>>
+    * id_trabajador <<FK>>
+    * tipo_tratamiento
+    cantidad_tratada
+    descripcion
+    * fecha_aplicacion
+    observaciones
+    * estado
+  }
+  entity Racion_Dieta {
+    * id_racion <<PK>>
+    --
+    * id_especie_animal <<FK>>
+    * nombre_racion
+    descripcion
+    * etapa_destino
+    * cantidad_diaria_recomendada
+    * unidad_medida
+    * estado
+  }
+  entity Consumo_Alimentacion {
+    * id_consumo <<PK>>
+    --
+    * id_racion <<FK>>
+    id_animal <<FK>>
+    id_lote_animal <<FK>>
+    id_corral <<FK>>
+    id_kardex <<FK>>
+    * fecha_consumo
+    * cantidad_asignada
+    * unidad_medida
+    observaciones
+    * fecha_registro
+  }
+}
+
+package "Inventario e Insumos" {
+  entity Categoria_Insumo {
+    * id_categoria_insumo <<PK>>
+    --
+    * nombre_categoria
+    descripcion
+    * estado
+  }
+  entity Insumo {
+    * id_insumo <<PK>>
+    --
+    * id_empresa <<FK>>
+    * id_categoria_insumo <<FK>>
+    * nombre_insumo
+    * unidad_medida
+    * stock_minimo
+    * estado
+  }
+  entity Kardex_Inventario {
+    * id_kardex <<PK>>
+    --
+    * id_insumo <<FK>>
+    * id_trabajador <<FK>>
+    * tipo_movimiento
+    * cantidad
+    * fecha_movimiento
+    costo_unitario
+    observaciones
+  }
+  entity Aplicacion_Insumo {
+    * id_aplicacion_insumo <<PK>>
+    --
+    * id_kardex <<FK>>
+    id_ciclo_siembra <<FK>>
+    id_tratamiento <<FK>>
+    * id_trabajador <<FK>>
+    * dosis_aplicada
+    * fecha_aplicacion
+    observaciones
+  }
+}
+
+package "Comercialización y Ventas" {
+  entity Cliente {
+    * id_cliente <<PK>>
+    --
+    * id_empresa <<FK>>
+    * tipo_documento
+    * numero_documento
+    * nombre_razon_social
+    telefono
+    direccion
+    * estado
+  }
+  entity Venta {
+    * id_venta <<PK>>
+    --
+    * id_empresa <<FK>>
+    * id_cliente <<FK>>
+    * id_usuario <<FK>>
+    * fecha_venta
+    * tipo_comprobante
+    * numero_comprobante
+    * monto_total
+    * estado
+  }
+  entity Detalle_Venta {
+    * id_detalle_venta <<PK>>
+    --
+    * id_venta <<FK>>
+    id_animal <<FK>>
+    id_lote_animal <<FK>>
+    id_cosecha <<FK>>
+    * cantidad
+    * precio_unitario
+    subtotal
+  }
+}
+
+package "Siniestros" {
+  entity Tipo_Siniestro {
+    * id_tipo_siniestro <<PK>>
+    --
+    * nombre_siniestro
+    * categoria
+    descripcion
+    * estado
+  }
+  entity Evento_Siniestro {
+    * id_evento_siniestro <<PK>>
+    --
+    * id_empresa <<FK>>
+    * id_tipo_siniestro <<FK>>
+    * id_trabajador_reporta <<FK>>
+    * fecha_inicio
+    fecha_fin
+    * severidad
+    * descripcion
+    * estado
+    * fecha_registro
+  }
+  entity Afectacion_Siniestro {
+    * id_afectacion <<PK>>
+    --
+    * id_evento_siniestro <<FK>>
+    id_parcela <<FK>>
+    id_ciclo_siembra <<FK>>
+    id_corral <<FK>>
+    id_lote_animal <<FK>>
+    id_animal <<FK>>
+    * porcentaje_dano
+    cantidad_perdida
+    unidad_medida
+    * perdida_estimada
+    observaciones
+  }
+}
+
+package "Incidencias" {
+  entity Tipo_Incidencia {
+    * id_tipo_incidencia <<PK>>
+    --
+    * id_empresa <<FK>>
+    * nombre_incidencia
+    * prioridad_sugerida
+    descripcion
+    * estado
+  }
+  entity Incidencia {
+    * id_incidencia <<PK>>
+    --
+    * id_empresa <<FK>>
+    * id_tipo_incidencia <<FK>>
+    * id_trabajador_reporta <<FK>>
+    id_trabajador_responsable <<FK>>
+    id_parcela <<FK>>
+    id_corral <<FK>>
+    * fecha_reporte
+    fecha_cierre
+    * prioridad
+    * descripcion
+    solucion
+    * estado
+  }
+}
+
+package "Alertas y Reportes" {
+  entity Alerta {
+    * id_alerta <<PK>>
+    --
+    * id_empresa <<FK>>
+    * tipo_alerta
+    * nivel
+    * mensaje
+    * tabla_origen
+    * id_origen
+    * fecha_generacion
+    * atendida
+    fecha_atencion
+    id_usuario_atiende <<FK>>
+  }
+  entity Reporte_Diario {
+    * id_reporte <<PK>>
+    --
+    * id_empresa <<FK>>
+    * fecha_reporte
+    * alertas_pendientes
+    * alertas_criticas
+    * insumos_bajo_minimo
+    * animales_vivos
+    * animales_en_lotes
+    * bajas_del_dia
+    * partos_proximos_7d
+    * ventas_del_dia
+    * incidencias_abiertas
+    * siniestros_activos
+    * perdidas_siniestro_mes
+    * nivel_riesgo
+    * fecha_generacion
+  }
+}
+
+Ciclo_Siembra ||--o{ Cosecha : "id_ciclo_siembra"
+Racion_Dieta ||--o{ Consumo_Alimentacion : "id_racion"
+Animal |o--o{ Consumo_Alimentacion : "id_animal"
+Lote_Animal |o--o{ Consumo_Alimentacion : "id_lote_animal"
+Corral |o--o{ Consumo_Alimentacion : "id_corral"
+Kardex_Inventario |o--o{ Consumo_Alimentacion : "id_kardex"
+Empresa ||--o{ Alerta : "id_empresa"
+Usuario |o--o{ Alerta : "id_usuario_atiende"
+Empresa ||--o{ Reporte_Diario : "id_empresa"
+Especie_Animal ||--o{ Raza : "id_especie_animal"
+Empresa ||--o{ Insumo : "id_empresa"
+Categoria_Insumo ||--o{ Insumo : "id_categoria_insumo"
+Animal ||--o{ Historial_Animal : "id_animal"
+Empresa ||--o{ Corral : "id_empresa"
+Insumo ||--o{ Kardex_Inventario : "id_insumo"
+Trabajador ||--o{ Kardex_Inventario : "id_trabajador"
+Empresa ||--o{ Lote_Animal : "id_empresa"
+Corral ||--o{ Lote_Animal : "id_corral"
+Raza ||--o{ Lote_Animal : "id_raza"
+Kardex_Inventario ||--o{ Aplicacion_Insumo : "id_kardex"
+Ciclo_Siembra |o--o{ Aplicacion_Insumo : "id_ciclo_siembra"
+Tratamiento_Sanitario |o--o{ Aplicacion_Insumo : "id_tratamiento"
+Trabajador ||--o{ Aplicacion_Insumo : "id_trabajador"
+Empresa ||--o{ Cliente : "id_empresa"
+Empresa ||--o{ Animal : "id_empresa"
+Corral ||--o{ Animal : "id_corral"
+Lote_Animal |o--o{ Animal : "id_lote_origen"
+Animal |o--o{ Animal : "id_padre"
+Animal |o--o{ Animal : "id_madre"
+Raza ||--o{ Animal : "id_raza"
+Empresa ||--o{ Venta : "id_empresa"
+Cliente ||--o{ Venta : "id_cliente"
+Usuario ||--o{ Venta : "id_usuario"
+Venta ||--o{ Detalle_Venta : "id_venta"
+Animal |o--o{ Detalle_Venta : "id_animal"
+Lote_Animal |o--o{ Detalle_Venta : "id_lote_animal"
+Cosecha |o--o{ Detalle_Venta : "id_cosecha"
+Empresa ||--o{ Trabajador : "id_empresa"
+Animal |o--o{ Control_Peso : "id_animal"
+Lote_Animal |o--o{ Control_Peso : "id_lote_animal"
+Empresa ||--o{ Usuario : "id_empresa"
+Trabajador |o--o{ Usuario : "id_trabajador"
+Animal ||--o{ Empadre : "id_padre"
+Animal ||--o{ Empadre : "id_madre"
+Trabajador ||--o{ Empadre : "id_trabajador"
+Empresa ||--o{ Evento_Siniestro : "id_empresa"
+Trabajador ||--o{ Evento_Siniestro : "id_trabajador_reporta"
+Tipo_Siniestro ||--o{ Evento_Siniestro : "id_tipo_siniestro"
+Usuario ||--o{ Usuario_Rol : "id_usuario"
+Rol ||--o{ Usuario_Rol : "id_rol"
+Empadre ||--o| Parto : "id_empadre"
+Lote_Animal |o--o{ Parto : "id_lote_destino"
+Empresa ||--o{ Tipo_Labor : "id_empresa"
+Evento_Siniestro ||--o{ Afectacion_Siniestro : "id_evento_siniestro"
+Parcela |o--o{ Afectacion_Siniestro : "id_parcela"
+Ciclo_Siembra |o--o{ Afectacion_Siniestro : "id_ciclo_siembra"
+Corral |o--o{ Afectacion_Siniestro : "id_corral"
+Lote_Animal |o--o{ Afectacion_Siniestro : "id_lote_animal"
+Animal |o--o{ Afectacion_Siniestro : "id_animal"
+Trabajador ||--o{ Registro_Labor : "id_trabajador"
+Tipo_Labor ||--o{ Registro_Labor : "id_tipo_labor"
+Especie_Animal ||--o{ Enfermedad : "id_especie_animal"
+Empresa ||--o{ Planificacion_Actividad : "id_empresa"
+Tipo_Labor ||--o{ Planificacion_Actividad : "id_tipo_labor"
+Trabajador ||--o{ Planificacion_Actividad : "id_trabajador"
+Empresa ||--o{ Tipo_Incidencia : "id_empresa"
+Animal |o--o{ Diagnostico : "id_animal"
+Lote_Animal |o--o{ Diagnostico : "id_lote_animal"
+Enfermedad ||--o{ Diagnostico : "id_enfermedad"
+Trabajador ||--o{ Diagnostico : "id_trabajador"
+Empresa ||--o{ Parcela : "id_empresa"
+Empresa ||--o{ Incidencia : "id_empresa"
+Tipo_Incidencia ||--o{ Incidencia : "id_tipo_incidencia"
+Trabajador ||--o{ Incidencia : "id_trabajador_reporta"
+Trabajador |o--o{ Incidencia : "id_trabajador_responsable"
+Parcela |o--o{ Incidencia : "id_parcela"
+Corral |o--o{ Incidencia : "id_corral"
+Diagnostico |o--o{ Tratamiento_Sanitario : "id_diagnostico"
+Animal |o--o{ Tratamiento_Sanitario : "id_animal"
+Lote_Animal |o--o{ Tratamiento_Sanitario : "id_lote_animal"
+Enfermedad |o--o{ Tratamiento_Sanitario : "id_enfermedad"
+Trabajador ||--o{ Tratamiento_Sanitario : "id_trabajador"
+Parcela ||--o{ Ciclo_Siembra : "id_parcela"
+Especie_Cultivo ||--o{ Ciclo_Siembra : "id_especie_cultivo"
+Lote_Animal ||--o{ Movimiento_Lote : "id_lote_animal"
+Trabajador |o--o{ Movimiento_Lote : "id_trabajador"
+Corral |o--o{ Movimiento_Lote : "id_corral_destino"
+Detalle_Venta |o--o{ Movimiento_Lote : "id_detalle_venta"
+Afectacion_Siniestro |o--o{ Movimiento_Lote : "id_afectacion"
+Especie_Animal ||--o{ Racion_Dieta : "id_especie_animal"
+@enduml
