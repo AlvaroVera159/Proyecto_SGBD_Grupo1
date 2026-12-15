@@ -1500,9 +1500,9 @@ Tras comparar las alternativas frente a los requerimientos de **AgriTech**, el e
 
 A continuación se presenta la evidencia de la instalación local de **MongoDB** y de la conexión de **MongoDB Compass** a la instancia `localhost:27017`:
 
-> *Espacio reservado para la captura de la instalación de MongoDB: versión de `mongod`, conexión de MongoDB Compass a `localhost:27017` y base `AgriTechNoSQL` con sus cuatro colecciones.*
+![Evidencia de instalación de MongoDB](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_mongodb_instalacion.png)
 
-<!-- ![Evidencia de instalación de MongoDB](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_mongodb_instalacion.png) -->
+La figura muestra la versión instalada (`mongod` 9.0.8 y `mongosh` 2.14.4), la conexión a `mongodb://localhost:27017/AgriTechNoSQL` con sus cuatro colecciones y la misma base abierta en **MongoDB Compass**.
 
 ## 4.2. Diagramas de datos
 
@@ -1581,13 +1581,7 @@ La base no relacional **`AgriTechNoSQL`** (MongoDB) contiene las cuatro coleccio
 
 #### C. Ingeniería inversa en Hackolade
 
-El diagrama de documentos se obtiene directamente de la base con la opción de ingeniería inversa de **Hackolade**:
-
-1. Abrir Hackolade y crear un modelo para el motor **MongoDB**.
-2. Elegir la ingeniería inversa desde MongoDB (*Reverse-engineer from MongoDB*) e ingresar la cadena de conexión `mongodb://localhost:27017` y la base `AgriTechNoSQL`.
-3. Seleccionar las cuatro colecciones (`historial_animal`, `bitacora_campo`, `incidencias` y `reportes_diarios`) y generar el modelo: Hackolade lee los validadores y los documentos cargados y dibuja cada colección con sus campos, los subdocumentos y arreglos anidados y las referencias.
-4. Añadir la relación de auto-referencia de la genealogía: **Actions > Add relationship** (o arrastrando el campo hijo sobre el campo padre) con tipo **Foreign Key**, padre `historial_animal.codigo` e hijos `historial_animal.genealogia.padre` y `historial_animal.genealogia.madre` (cardinalidad `1` a `0..n`).
-5. Guardar el modelo y exportar el diagrama como **PNG** (es la imagen que se incrusta en el informe; el SVG de Hackolade contiene HTML incrustado que Word no muestra bien).
+El diagrama de documentos se obtuvo directamente de la base con la opción de ingeniería inversa de **Hackolade**. Adicionalmente, se añadió la relación de auto-referencia de la genealogía (cardinalidad `1` a `0..n`).
 
 **Modelo de Hackolade:** [`AgriTechDB_Hackolade.hck.json`](Capitulo_4_Implementacion_de_base_de_datos/diagramas/AgriTechDB_Hackolade.hck.json)
 
@@ -1915,21 +1909,6 @@ En la empresa 1, `VAC-004` obtiene la clasificación Alto y `VAC-001` no tiene p
 | **8** | **Productividad Laboral y Cumplimiento de Planificación** | RF-08 | `Trabajador`, `Registro_Labor`, `Planificacion_Actividad` | Subconsultas agregadas unidas por `LEFT JOIN` para cruzar horas trabajadas con tareas programadas, completadas y vencidas. |
 | **9** | **Pérdidas por Siniestro por Cultivo y Temporada** | RF-12 | `Evento_Siniestro`, `Tipo_Siniestro`, `Afectacion_Siniestro`, `Ciclo_Siembra`, `Especie_Cultivo` | Procedimiento `dbo.sp_Reporte_Perdidas_Siniestro`: agrupa por temporada (`YEAR(fecha_inicio)`), cultivo y tipo de siniestro; `HAVING SUM(perdida_estimada) > (subconsulta AVG)`; `TRY…CATCH` y `THROW 52000–52002`. |
 | **10** | **Costo por Hectárea Recorriendo Parcelas** | RF-01, RF-02 | `Parcela`, `Ciclo_Siembra`, `Aplicacion_Insumo`, `Kardex_Inventario` | Procedimiento `dbo.sp_Costo_Hectarea_Parcelas`: cursor sobre `Parcela`, costo total y costo por hectárea por parcela; `IF…ELSE` con el umbral `@umbral_ha`; `TRY…CATCH` y `THROW 52010–52012`. |
-
-##### Detalle de las consultas nuevas
-
-**Consulta 9 — `dbo.sp_Reporte_Perdidas_Siniestro (@id_empresa, @fecha_inicio, @fecha_fin)`**
-
-- **Enunciado:** calcular la pérdida estimada por siniestros de cultivo, agrupada por temporada (año), cultivo y tipo de siniestro en un rango de fechas, mostrando solo los grupos cuya pérdida total supera la pérdida promedio por afectación de la empresa.
-- **Técnica:** `INNER JOIN` de `Afectacion_Siniestro` con `Evento_Siniestro`, `Tipo_Siniestro`, `Ciclo_Siembra` y `Especie_Cultivo`; `GROUP BY` por `YEAR(fecha_inicio)`, cultivo y tipo; `HAVING` con subconsulta `AVG(perdida_estimada)`; validaciones con `THROW 52000` (fechas nulas), `52001` (rango invertido) y `52002` (empresa inexistente).
-- **Ejecución:** `EXEC dbo.sp_Reporte_Perdidas_Siniestro @id_empresa = 1, @fecha_inicio = '2026-01-01', @fecha_fin = '2026-12-31';`
-- **Nota (empresa 2):** no devuelve filas porque su única afectación (sequía, evento 1) se registró en la parcela, con `Afectacion_Siniestro.id_ciclo_siembra` nulo; como la consulta agrupa por cultivo y une con `Ciclo_Siembra` mediante `INNER JOIN`, no hay grupo que mostrar. Esa pérdida sí se considera en la subconsulta del `HAVING` (promedio de todas las afectaciones de la empresa en el rango).
-
-**Consulta 10 — `dbo.sp_Costo_Hectarea_Parcelas (@id_empresa, @umbral_ha = 2500.00)`**
-
-- **Enunciado:** recorrer las parcelas de una empresa y calcular el costo total de los insumos aplicados y el costo por hectárea de cada una, clasificándolas según un umbral.
-- **Técnica:** cursor `LOCAL FAST_FORWARD` sobre `Parcela`; por cada parcela se suma `dosis_aplicada * costo_unitario` de `Aplicacion_Insumo` → `Kardex_Inventario` de todos sus ciclos; `IF…ELSE` la clasifica en `Sin costos registrados`, `Costo por hectárea normal` o `Costo por hectárea alto`; el resultado se acumula en una tabla variable y se devuelve ordenado; `TRY…CATCH` con cierre y `DEALLOCATE` del cursor; `THROW 52010–52012`.
-- **Ejecución:** `EXEC dbo.sp_Costo_Hectarea_Parcelas @id_empresa = 1;`
 
 ##### Evidencia de ejecución
 
