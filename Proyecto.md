@@ -1614,7 +1614,7 @@ En esta sección se documentan los scripts desarrollados para implementar las do
 | 2 | [`02_triggers_procedimientos.sql`](Capitulo_4_Implementacion_de_base_de_datos/scripts/02_triggers_procedimientos.sql) | Funciones, 20 triggers y 2 procedimientos almacenados |
 | 3 | [`03_carga_datos_agritech.sql`](Capitulo_4_Implementacion_de_base_de_datos/scripts/03_carga_datos_agritech.sql) | Datos de prueba de 3 empresas (junio a diciembre de 2026) y primera ejecución del proceso diario |
 | 4 | [`04_consultas/`](Capitulo_4_Implementacion_de_base_de_datos/scripts/04_consultas/) | Consultas de cada integrante (sección 4.4) |
-| 5 (opcional) | [`05_carga_masiva_rendimiento.sql`](Capitulo_4_Implementacion_de_base_de_datos/scripts/05_carga_masiva_rendimiento.sql) | Volumen de datos para medir y optimizar consultas |
+| 5 (opcional) | [`05_carga_masiva.sql`](Capitulo_4_Implementacion_de_base_de_datos/scripts/05_carga_masiva.sql) | Crea la base `AgriTechDB_Masiva` con los datos de prueba multiplicados por 1000, para medir consultas y comparar con MongoDB |
 | — | [`06_programar_reporte_diario.bat`](Capitulo_4_Implementacion_de_base_de_datos/scripts/06_programar_reporte_diario.bat) | Ejecución diaria automática de las alertas programadas y del reporte diario |
 
 Los scripts se ejecutan en SQL Server Management Studio conectándose a la instancia `localhost` (o desde consola con `sqlcmd -S localhost -E -I -i <archivo>`). El script 01 elimina y vuelve a crear la base, por lo que toda la secuencia puede repetirse desde cero.
@@ -1743,11 +1743,11 @@ Los datos se insertan en el orden en que ocurren en el negocio, de modo que los 
 
 ---
 
-#### D. Carga Masiva para Medición de Rendimiento (opcional)
+#### D. Carga Masiva (opcional)
 
-- **Archivo fuente:** [`scripts/05_carga_masiva_rendimiento.sql`](Capitulo_4_Implementacion_de_base_de_datos/scripts/05_carga_masiva_rendimiento.sql)
+- **Archivo fuente:** [`scripts/05_carga_masiva.sql`](Capitulo_4_Implementacion_de_base_de_datos/scripts/05_carga_masiva.sql)
 
-Agrega más de 350 000 filas (pesajes, labores, movimientos de Kardex, consumos, incidencias, siniestros y ventas) para que las mediciones con `SET STATISTICS IO, TIME` y el plan de ejecución muestren el efecto de los índices propuestos en la sección 4.4.1 E. Se ejecuta después de tomar las capturas de la carga de prueba, porque cambia los totales de las consultas.
+Copia 1000 veces los datos de prueba en otra base, `AgriTechDB_Masiva` (unas 335 000 filas), sin modificar `AgriTechDB`. Cada copia representa otras 3 empresas, por lo que los identificadores no se repiten y las empresas 1, 2 y 3 conservan sus datos originales. Se usa para medir el efecto de los índices (sección 4.4.1 E) y para comparar SQL Server con MongoDB (sección 4.4.3), que tiene una carga equivalente en `mongodb/04_carga_masiva.js`.
 
 ---
 
@@ -1772,6 +1772,7 @@ Así, cada mañana el productor dispone de las alertas actualizadas y del report
 | 1 | [`mongodb/01_creacion_colecciones.js`](Capitulo_4_Implementacion_de_base_de_datos/scripts/mongodb/01_creacion_colecciones.js) | Crea la base `AgriTechNoSQL`, las 4 colecciones con su validador `$jsonSchema` y 16 índices |
 | 2 | [`mongodb/02_carga_datos.js`](Capitulo_4_Implementacion_de_base_de_datos/scripts/mongodb/02_carga_datos.js) | Datos de prueba de las 3 empresas, tomados de los datos de `03_carga_datos_agritech.sql` |
 | 3 | [`mongodb/03_prueba_validadores.js`](Capitulo_4_Implementacion_de_base_de_datos/scripts/mongodb/03_prueba_validadores.js) | 19 pruebas de los validadores (sección 3.4.2); no modifica los datos |
+| 4 (opcional) | [`mongodb/04_carga_masiva.js`](Capitulo_4_Implementacion_de_base_de_datos/scripts/mongodb/04_carga_masiva.js) | Crea la base `AgriTechNoSQL_Masiva` con los documentos multiplicados por 1000, equivalente a `05_carga_masiva.sql` |
 
 Los scripts usan la sintaxis de **mongosh** y se probaron en MongoDB 8.2 (`localhost:27017`). Se pueden ejecutar de dos formas:
 
@@ -1930,7 +1931,35 @@ En la empresa 1, `VAC-004` obtiene la clasificación Alto y `VAC-001` no tiene p
 
 ##### Evidencia de ejecución
 
-> *Espacio reservado para las capturas de pantalla de ejecución y resultados de `mauricio.sql` en SQL Server Management Studio (SSMS).*
+**Consulta 6. Control de stock actual y alertas de reposición**
+
+![Resultado de la consulta 6](Capitulo_4_Implementacion_de_base_de_datos/evidencia_consulta6.png)
+
+Dos de los seis insumos de la empresa 1 deben reponerse: la urea, con 7 sacos frente a un mínimo de 10, y el concentrado para cuyes, que está justo en su mínimo de 50 kg.
+
+**Consulta 7. Trazabilidad y costo de insumos por parcela y ciclo**
+
+![Resultado de la consulta 7](Capitulo_4_Implementacion_de_base_de_datos/evidencia_consulta7.png)
+
+El ciclo de maíz chala de Hectárea 1 acumula S/ 2295 en insumos: S/ 1740 de urea y S/ 555 de semilla. El costo por hectárea es igual al costo total porque se sembró 1 hectárea.
+
+**Consulta 8. Productividad laboral y cumplimiento de la planificación**
+
+![Resultado de la consulta 8](Capitulo_4_Implementacion_de_base_de_datos/evidencia_consulta8.png)
+
+Luis Ramos registra más horas (15.50) y tiene una de sus dos tareas completada y la otra vencida. Rosa Paucar tiene dos tareas programadas, todavía sin vencer. El administrador y la veterinaria no tienen labores ni tareas asignadas.
+
+**Consulta 9. Pérdidas por siniestro por cultivo y temporada**
+
+![Resultado de la consulta 9](Capitulo_4_Implementacion_de_base_de_datos/evidencia_consulta9.png)
+
+En 2026, la plaga de insectos en el maíz chala causó una pérdida de S/ 1500, por encima del promedio por afectación de la empresa 1. Los demás siniestros no superan ese promedio, por lo que el `HAVING` los excluye.
+
+**Consulta 10. Costo por hectárea recorriendo parcelas**
+
+![Resultado de la consulta 10](Capitulo_4_Implementacion_de_base_de_datos/evidencia_consulta10.png)
+
+Hectárea 1 cuesta S/ 2295 por hectárea, por debajo del umbral de S/ 2500, y se clasifica como costo normal. Hectárea 2 y Hectárea 3 no tienen insumos aplicados.
 
 #### C. Renzo – Sanidad, alimentación e incidencias
 
@@ -1966,9 +1995,9 @@ En la empresa 1, `VAC-004` obtiene la clasificación Alto y `VAC-001` no tiene p
 
 #### E. Medición y optimización del rendimiento
 
-Esta sección es la evidencia del análisis de los planes de ejecución y de la optimización de consultas. Se realiza al final, después de capturar los resultados de las consultas con los datos de prueba, porque la carga masiva cambia los totales.
+Esta sección es la evidencia del análisis de los planes de ejecución y de la optimización de consultas. Se realiza en la base `AgriTechDB_Masiva`, que no altera los datos de prueba.
 
-Cada integrante mide al menos una de sus consultas con el volumen de datos de `05_carga_masiva_rendimiento.sql`:
+Cada integrante mide al menos una de sus consultas con el volumen de datos de `05_carga_masiva.sql`:
 
 1. Activar el plan de ejecución real en SSMS (Ctrl + M) y ejecutar `SET STATISTICS IO, TIME ON`.
 2. Ejecutar la consulta y anotar las lecturas lógicas, el tiempo de CPU y el tiempo transcurrido, y si el plan usa *Index Scan* o *Index Seek*.
@@ -1977,18 +2006,16 @@ Cada integrante mide al menos una de sus consultas con el volumen de datos de `0
 
 | Integrante | Consulta medida | Índice propuesto | Lecturas lógicas (antes → después) | Tiempo de CPU (antes → después) | Operador del plan (antes → después) |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| Alvaro | Consulta 2 – Evolución de ganancia de peso | Índice no agrupado `IX_ControlPeso_Animal_Fecha` sobre `dbo.Control_Peso (id_animal, fecha_pesaje) INCLUDE (peso_registrado)` | 535 → 22 (en `Control_Peso`) | 32 ms → 0 ms | Clustered Index Scan → Index Seek |
-| Mauricio | Consulta 6 – Control de stock actual y alertas de reposición | Índice no agrupado `IX_Kardex_Insumo_Tipo` sobre `dbo.Kardex_Inventario (id_insumo, tipo_movimiento) INCLUDE (cantidad)` | *(completar con la medición en SSMS)* | *(completar con la medición en SSMS)* | *(completar con la medición en SSMS)* |
+| Alvaro | Consulta 2 – Evolución de ganancia de peso | Índice no agrupado `IX_ControlPeso_Animal_Fecha` sobre `dbo.Control_Peso (id_animal, fecha_pesaje) INCLUDE (peso_registrado)` | 36 → 14 (en `Control_Peso`) | 0 ms → 16 ms | Index Seek + Key Lookup → Index Seek |
+| Mauricio | Consulta 6 – Control de stock actual y alertas de reposición | Índice no agrupado `IX_Kardex_Insumo_Tipo` sobre `dbo.Kardex_Inventario (id_insumo, tipo_movimiento) INCLUDE (cantidad)` | 227 → 12 (en `Kardex_Inventario`) | 15 ms → 0 ms | Clustered Index Scan → Index Seek |
 | Renzo | | | | | |
 | José | | | | | |
-
-Al terminar, se vuelven a ejecutar los scripts 01, 02 y 03 para regresar a los datos de prueba.
 
 ##### Evidencia de la medición
 
 Cada integrante adjunta cuatro capturas de SSMS, dos antes y dos después de crear el índice: el plan de ejecución real y la pestaña **Mensajes**, con las lecturas lógicas y los tiempos de `SET STATISTICS IO, TIME`.
 
-**Alvaro – Consulta 2. Evolución de ganancia de peso** (100 020 pesajes en `Control_Peso`)
+**Alvaro – Consulta 2. Evolución de ganancia de peso** (20 000 pesajes en `Control_Peso`)
 
 Plan de ejecución antes del índice:
 
@@ -2006,9 +2033,29 @@ Lecturas y tiempos después del índice:
 
 ![Estadísticas de la consulta 2 después del índice](Capitulo_4_Implementacion_de_base_de_datos/evidencia_medicion2_mensajes_despues.png)
 
-Antes del índice, SQL Server recorría los 100 020 pesajes (*Clustered Index Scan*) para obtener 11 filas. Con el índice accede directamente a los pesajes de los 7 animales de la empresa (*Index Seek*) y lee solo esas 11 filas. Las lecturas lógicas bajan de 535 a 22 (96 % menos) y el tiempo transcurrido, de 139 ms a 98 ms. El tiempo de CPU de 0 ms indica que fue demasiado corto para medirse.
+Antes, el índice `UX_ControlPeso_Animal_Fecha` encontraba los 11 pesajes, pero no contenía el peso. SQL Server tenía que ir a la tabla una vez por cada pesaje (*Key Lookup*, "Búsqueda de claves"), que representaba el 54 % del costo del plan. El nuevo índice incluye `peso_registrado`, por lo que ese paso desaparece y las lecturas lógicas en `Control_Peso` bajan de 36 a 14 (61 % menos).
 
-> *Espacio reservado para las capturas de Mauricio: plan de ejecución y estadísticas antes y después del índice.*
+El tiempo transcurrido pasa de 119 ms a 92 ms y el de CPU, de 0 ms a 16 ms. Son valores muy pequeños, que cambian de una ejecución a otra, por lo que la mejora se evalúa con las lecturas lógicas.
+
+**Mauricio – Consulta 6. Control de stock actual y alertas de reposición** (22 000 movimientos en `Kardex_Inventario`)
+
+Plan de ejecución antes del índice:
+
+![Plan de ejecución de la consulta 6 antes del índice](Capitulo_4_Implementacion_de_base_de_datos/evidencia_medicion6_plan_antes.png)
+
+Lecturas y tiempos antes del índice:
+
+![Estadísticas de la consulta 6 antes del índice](Capitulo_4_Implementacion_de_base_de_datos/evidencia_medicion6_mensajes_antes.png)
+
+Plan de ejecución después del índice:
+
+![Plan de ejecución de la consulta 6 después del índice](Capitulo_4_Implementacion_de_base_de_datos/evidencia_medicion6_plan_despues.png)
+
+Lecturas y tiempos después del índice:
+
+![Estadísticas de la consulta 6 después del índice](Capitulo_4_Implementacion_de_base_de_datos/evidencia_medicion6_mensajes_despues.png)
+
+Antes del índice, SQL Server leía los 22 000 movimientos del Kardex (*Clustered Index Scan*, 55 % del costo del plan) para calcular el stock de 6 insumos. Con el índice va directo a los 14 movimientos de esos insumos (*Index Seek*). Las lecturas lógicas en `Kardex_Inventario` bajan de 227 a 12 (95 % menos), el tiempo de CPU, de 15 ms a 0 ms, y el tiempo transcurrido, de 147 ms a 72 ms.
 
 > *Espacio reservado para las capturas de Renzo: plan de ejecución y estadísticas antes y después del índice.*
 
@@ -2019,6 +2066,7 @@ Antes del índice, SQL Server recorría los 100 020 pesajes (*Clustered Index Sc
 ### 4.4.2. Consultas para la base de datos no relacional
 
 - **Base de datos:** `AgriTechNoSQL`, con las colecciones descritas en la sección 3.4.
+- **Carpeta fuente:** [`scripts/04_consultas/`](Capitulo_4_Implementacion_de_base_de_datos/scripts/04_consultas/), con un archivo `.js` por integrante (`alvaro.js`, `mauricio.js`, `renzo.js` y `jose.js`).
 - **Prerrequisito:** haber ejecutado `01_creacion_colecciones.js` y `02_carga_datos.js` descritos en la sección 4.3.2.
 - **Ejecución:** las consultas usan la sintaxis de **mongosh** y se ejecutan en la pestaña MONGOSH de MongoDB Compass.
 
@@ -2026,75 +2074,13 @@ Cada integrante implementa tres consultas sobre la colección de su área.
 
 #### A. Alvaro – `historial_animal`
 
+- **Archivo:** [`alvaro.js`](Capitulo_4_Implementacion_de_base_de_datos/scripts/04_consultas/alvaro.js)
+
 | N.º | Consulta | Técnica y lógica desarrollada |
 | :---: | :--- | :--- |
 | **1** | **Animales tratados por una enfermedad en los últimos meses** | `$match` con `$elemMatch` (tratamientos con enfermedad entre el 14/09/2026 y el 14/12/2026) → `$unwind` de `eventos_sanitarios` → segundo `$match` para dejar solo esos eventos → `$project` con la fecha en hora de Lima, los animales tratados y los medicamentos. Excluye desparasitaciones y vitaminas sin enfermedad asociada. |
 | **2** | **Ganancia de peso promedio por raza** | `$match` de los documentos con `resumen_peso` → `$group` por especie y raza con `$avg` y `$max` de la ganancia diaria ya calculada (patrón de campos calculados) → `$sort` descendente → conversión a gramos por día. |
 | **3** | **Ancestros de un animal hasta varias generaciones** | `$match` del animal → `$unwind` de `genealogia.ancestros` (patrón de árbol con ancestros) hasta la generación 3 → `$lookup` sobre la misma colección, por empresa y código, para traer el estado actual de cada ancestro → `$sort` por generación. |
-
-Código `mongosh` de las tres consultas. El `forEach` final solo muestra cada documento en una línea:
-
-```js
-// Consulta 1. Animales y lotes tratados por una enfermedad en los últimos 3 meses
-db.historial_animal.aggregate([
-  { $match: { eventos_sanitarios: { $elemMatch: {
-      tipo: "Tratamiento", enfermedad: { $ne: null },
-      fecha: { $gte: ISODate("2026-09-14T05:00:00Z"), $lt: ISODate("2026-12-15T05:00:00Z") } } } } },
-  { $unwind: "$eventos_sanitarios" },
-  { $match: {
-      "eventos_sanitarios.tipo": "Tratamiento",
-      "eventos_sanitarios.enfermedad": { $ne: null },
-      "eventos_sanitarios.fecha": { $gte: ISODate("2026-09-14T05:00:00Z"), $lt: ISODate("2026-12-15T05:00:00Z") } } },
-  { $sort: { "eventos_sanitarios.fecha": 1 } },
-  { $project: {
-      _id: 0, codigo: 1, especie: 1,
-      enfermedad: "$eventos_sanitarios.enfermedad",
-      tratamiento: "$eventos_sanitarios.tipo_tratamiento",
-      fecha: { $dateToString: { format: "%d/%m/%Y", date: "$eventos_sanitarios.fecha", timezone: "America/Lima" } },
-      animales_tratados: { $ifNull: ["$eventos_sanitarios.cantidad_animales", 1] },
-      medicamentos: "$eventos_sanitarios.medicamentos.insumo" } }
-]).forEach(d => print(Object.entries(d).map(([k, v]) => k + ": " + v).join(" | ")))
-
-// Consulta 2. Ganancia de peso promedio por raza
-db.historial_animal.aggregate([
-  { $match: { resumen_peso: { $exists: true } } },
-  { $group: {
-      _id: { especie: "$especie", raza: "$raza" },
-      registros: { $sum: 1 },
-      promedio_kg: { $avg: "$resumen_peso.ganancia_diaria_kg" },
-      mejor_kg: { $max: "$resumen_peso.ganancia_diaria_kg" } } },
-  { $sort: { promedio_kg: -1 } },
-  { $project: {
-      _id: 0, especie: "$_id.especie", raza: "$_id.raza", registros: 1,
-      promedio_g_dia: { $round: [{ $multiply: ["$promedio_kg", 1000] }, 1] },
-      mejor_g_dia: { $round: [{ $multiply: ["$mejor_kg", 1000] }, 1] } } }
-]).forEach(d => print(Object.entries(d).map(([k, v]) => k + ": " + v).join(" | ")))
-
-// Consulta 3. Ancestros de VAC-005 hasta tres generaciones, con su estado actual
-db.historial_animal.aggregate([
-  { $match: { id_empresa: 1, codigo: "VAC-005" } },
-  { $unwind: "$genealogia.ancestros" },
-  { $match: { "genealogia.ancestros.generacion": { $lte: 3 } } },
-  { $lookup: {
-      from: "historial_animal",
-      let: { empresa: "$id_empresa", ancestro: "$genealogia.ancestros.codigo" },
-      pipeline: [
-        { $match: { $expr: { $and: [
-            { $eq: ["$id_empresa", "$$empresa"] },
-            { $eq: ["$codigo", "$$ancestro"] } ] } } },
-        { $project: { _id: 0, estado: 1, proposito: 1 } } ],
-      as: "ficha" } },
-  { $sort: { "genealogia.ancestros.generacion": 1, "genealogia.ancestros.codigo": 1 } },
-  { $project: {
-      _id: 0,
-      generacion: "$genealogia.ancestros.generacion",
-      parentesco: "$genealogia.ancestros.parentesco",
-      codigo: "$genealogia.ancestros.codigo",
-      raza: "$genealogia.ancestros.raza",
-      estado: { $first: "$ficha.estado" },
-      proposito: { $first: "$ficha.proposito" } } }
-]).forEach(d => print(Object.entries(d).map(([k, v]) => k + ": " + v).join(" | ")))
-```
 
 ##### Evidencia de ejecución
 
@@ -2118,64 +2104,21 @@ Holstein promedia 596.7 g/día en tres registros; Corriedale, 87.1 g/día en uno
 
 #### B. Mauricio – `bitacora_campo`
 
+- **Archivo:** [`mauricio.js`](Capitulo_4_Implementacion_de_base_de_datos/scripts/04_consultas/mauricio.js)
+
 | N.º | Consulta | Técnica y lógica desarrollada |
 | :---: | :--- | :--- |
 | **4** | **Siniestros por tipo y mes con la pérdida total** | `$match` de los documentos con `siniestro` → `$group` por `siniestro.tipo` y mes (`$dateToString` con zona horaria `America/Lima`) → `$sum` de `siniestro.perdida_estimada` → `$sort` por mes y pérdida. |
 | **5** | **Registros de bitácora con helada (temperatura bajo 0 °C) y fotos adjuntas** | `find` con `clima.temp_min_c < 0` y `fotos.0` existente; proyecta parcela, tipo de registro, temperatura mínima, fotos y observaciones, ordenado por fecha. |
 | **6** | **Las 5 parcelas más afectadas por siniestros** | `$match` de los documentos con `siniestro` → `$group` por `{id_empresa, parcela.nombre}` (el nombre de parcela se repite entre empresas) → conteo, `$sum` de la pérdida, `$avg` del daño y hectáreas → `$addFields` de la pérdida por hectárea → `$sort` descendente → `$limit 5`. |
 
-Código `mongosh` de las tres consultas:
-
-```js
-// Consulta 4. Siniestros por tipo y mes con la pérdida total
-db.bitacora_campo.aggregate([
-  { $match: { siniestro: { $exists: true } } },
-  { $group: {
-      _id: {
-        tipo: "$siniestro.tipo",
-        mes: { $dateToString: { format: "%Y-%m", date: "$fecha", timezone: "America/Lima" } }
-      },
-      siniestros: { $sum: 1 },
-      perdida_total: { $sum: "$siniestro.perdida_estimada" }
-  } },
-  { $sort: { "_id.mes": 1, perdida_total: -1 } },
-  { $project: { _id: 0, tipo: "$_id.tipo", mes: "$_id.mes", siniestros: 1, perdida_total: 1 } }
-])
-
-// Consulta 5. Registros de bitácora con helada (< 0 °C) y fotos adjuntas
-db.bitacora_campo.find(
-  { "clima.temp_min_c": { $lt: 0 }, "fotos.0": { $exists: true } },
-  { _id: 0, fecha: 1, "parcela.nombre": 1, tipo_registro: 1,
-    "clima.temp_min_c": 1, fotos: 1, observaciones: 1 }
-).sort({ fecha: 1 })
-
-// Consulta 6. Las 5 parcelas más afectadas por siniestros
-db.bitacora_campo.aggregate([
-  { $match: { siniestro: { $exists: true } } },
-  { $group: {
-      _id: { id_empresa: "$id_empresa", parcela: "$parcela.nombre" },
-      siniestros: { $sum: 1 },
-      perdida_total: { $sum: "$siniestro.perdida_estimada" },
-      dano_promedio: { $avg: "$siniestro.porcentaje_dano" },
-      hectareas: { $first: "$parcela.hectareas" }
-  } },
-  { $addFields: {
-      perdida_por_hectarea: { $round: [ { $divide: [ "$perdida_total", "$hectareas" ] }, 2 ] }
-  } },
-  { $sort: { perdida_total: -1 } },
-  { $limit: 5 },
-  { $project: { _id: 0, id_empresa: "$_id.id_empresa", parcela: "$_id.parcela",
-                hectareas: { $round: ["$hectareas", 2] }, siniestros: 1,
-                dano_promedio: { $round: ["$dano_promedio", 2] },
-                perdida_total: 1, perdida_por_hectarea: 1 } }
-])
-```
-
 ##### Evidencia de ejecución
 
 > *Espacio reservado para las capturas de pantalla de ejecución y resultados en MongoDB Compass.*
 
 #### C. Renzo – `incidencias`
+
+- **Archivo:** [`renzo.js`](Capitulo_4_Implementacion_de_base_de_datos/scripts/04_consultas/renzo.js)
 
 | N.º | Consulta | Técnica y lógica desarrollada |
 | :---: | :--- | :--- |
@@ -2189,6 +2132,8 @@ db.bitacora_campo.aggregate([
 
 #### D. José – `reportes_diarios`
 
+- **Archivo:** [`jose.js`](Capitulo_4_Implementacion_de_base_de_datos/scripts/04_consultas/jose.js)
+
 | N.º | Consulta | Técnica y lógica desarrollada |
 | :---: | :--- | :--- |
 | **10** | **Evolución diaria de ventas por empresa en un rango de fechas** | *Por desarrollar.* |
@@ -2199,6 +2144,102 @@ db.bitacora_campo.aggregate([
 
 > *Espacio reservado para las capturas de pantalla de ejecución y resultados en MongoDB Compass.*
 
+---
+
+### 4.4.3. Comparativa entre SQL Server y MongoDB
+
+Cada integrante ejecuta una misma consulta en ambos motores, sobre los mismos datos, y compara el resultado y el tiempo de respuesta.
+
+- **Datos:** los datos de prueba multiplicados por 1000, en bases separadas que no modifican las originales.
+- **SQL Server:** base `AgriTechDB_Masiva`, creada con [`05_carga_masiva.sql`](Capitulo_4_Implementacion_de_base_de_datos/scripts/05_carga_masiva.sql).
+- **MongoDB:** base `AgriTechNoSQL_Masiva`, creada con [`mongodb/04_carga_masiva.js`](Capitulo_4_Implementacion_de_base_de_datos/scripts/mongodb/04_carga_masiva.js). Se excluyen las incidencias y los siniestros que solo existen en MongoDB, para que ambos motores partan de los mismos datos.
+- **Archivos:** la comparativa está al final del `.sql` y del `.js` de cada integrante, en [`scripts/04_consultas/`](Capitulo_4_Implementacion_de_base_de_datos/scripts/04_consultas/).
+- **Medición:** cada consulta se ejecuta 6 veces, se descarta la primera y se anota la mediana del tiempo transcurrido. En SQL Server lo mide el propio servidor (`SET STATISTICS TIME`); en MongoDB se mide desde mongosh e incluye la entrega del resultado. Ambos motores se midieron en la misma computadora, con poca memoria libre, por lo que los tiempos son referenciales.
+
+#### Consulta que compara cada integrante
+
+| Integrante | Consulta | Tablas en SQL Server | Colección en MongoDB | Operación en SQL Server | Operación en MongoDB |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| Alvaro | **Ganancia de peso promedio por raza** | `Control_Peso`, `Animal`, `Lote_Animal`, `Raza`, `Especie_Animal` | `historial_animal` | Funciones de ventana para hallar el primer y el último pesaje, y `GROUP BY` por raza | `$first` y `$last` del arreglo `pesajes`, y `$group` por raza |
+| Mauricio | **Pérdida total por tipo de siniestro en parcelas** | `Afectacion_Siniestro`, `Evento_Siniestro`, `Tipo_Siniestro` | `bitacora_campo` | `SUM(perdida_estimada)` por tipo, solo con afectaciones que tienen `id_parcela` o `id_ciclo_siembra` | `$match` de los documentos con `siniestro` y `$group` por `siniestro.tipo` |
+| Renzo | **Incidencias no cerradas por prioridad** | `Incidencia` | `incidencias` | `COUNT(*)` por prioridad con `estado <> 'Cerrada'` | `$match` con `estado` distinto de `Cerrada` y `$group` por `prioridad` |
+| José | **Ventas pagadas por tipo de producto** | `Venta`, `Detalle_Venta` | `reportes_diarios` | `SUM(subtotal)` por tipo (`CASE` según animal, lote o cosecha) de las ventas pagadas | `$unwind` de `ventas.comprobantes` y de sus `productos`, y `$group` por `tipo` |
+
+#### Resultados
+
+| Integrante | ¿Mismo resultado? | Tiempo en SQL Server | Tiempo en MongoDB | Motor más rápido |
+| :--- | :---: | :---: | :---: | :--- |
+| Alvaro | Sí | 320 ms | 81 ms | MongoDB (unas 4 veces) |
+| Mauricio | Sí | 27 ms | 45 ms | SQL Server (unas 1.7 veces) |
+| Renzo | *(completar)* | *(completar)* | *(completar)* | *(completar)* |
+| José | *(completar)* | *(completar)* | *(completar)* | *(completar)* |
+
+#### A. Alvaro – Ganancia de peso promedio por raza
+
+- **Archivos:** [`alvaro.sql`](Capitulo_4_Implementacion_de_base_de_datos/scripts/04_consultas/alvaro.sql) y [`alvaro.js`](Capitulo_4_Implementacion_de_base_de_datos/scripts/04_consultas/alvaro.js)
+
+La consulta calcula cuántos gramos gana por día cada animal o lote entre su primer y su último pesaje, y obtiene el promedio por raza.
+
+En MongoDB se mide además una segunda versión que usa `resumen_peso`, el campo con la ganancia ya calculada en cada documento. Sirve de referencia para mostrar la ventaja de ese diseño.
+
+##### Evidencia de ejecución
+
+Resultado y tiempo en SQL Server:
+
+![Resultado de la ganancia de peso por raza en SQL Server](Capitulo_4_Implementacion_de_base_de_datos/evidencia_comparativa_ganancia_sql_resultado.png)
+
+![Tiempo de la ganancia de peso por raza en SQL Server](Capitulo_4_Implementacion_de_base_de_datos/evidencia_comparativa_ganancia_sql_tiempo.png)
+
+Resultado y tiempos en MongoDB:
+
+![Ganancia de peso por raza en MongoDB](Capitulo_4_Implementacion_de_base_de_datos/evidencia_comparativa_ganancia_mongodb.png)
+
+| Motor | Tiempos de las 6 ejecuciones (ms) | Mediana sin la primera |
+| :--- | :--- | :---: |
+| SQL Server | 37 578, 578, 340, 269, 320, 232 | **320 ms** |
+| MongoDB, desde los pesajes | 247, 101, 121, 79, 81, 77 | **81 ms** |
+| MongoDB, con `resumen_peso` | 38, 28, 37, 41, 28, 28 | **28 ms** |
+
+**Conclusión.** Ambos motores dan el mismo resultado, y MongoDB es unas 4 veces más rápido. Cada documento ya contiene los pesajes ordenados de su animal o lote, por lo que basta leer el primero y el último. SQL Server ordena los 20 000 pesajes de la tabla, los agrupa por animal o lote y une cuatro tablas más. Con `resumen_peso`, la respuesta de MongoDB baja a 28 ms, a cambio de mantener actualizado ese campo con cada pesaje nuevo. Para consultar el historial de un animal conviene MongoDB. La primera ejecución en SQL Server tardó 37 segundos; se descarta, como la primera de todas las series.
+
+#### B. Mauricio – Pérdida total por tipo de siniestro en parcelas
+
+- **Archivos:** [`mauricio.sql`](Capitulo_4_Implementacion_de_base_de_datos/scripts/04_consultas/mauricio.sql) y [`mauricio.js`](Capitulo_4_Implementacion_de_base_de_datos/scripts/04_consultas/mauricio.js)
+
+La consulta suma la pérdida estimada y promedia el daño por tipo de siniestro. Solo considera las afectaciones de parcelas o ciclos de siembra, porque la bitácora de campo no registra las de lotes de animales.
+
+##### Evidencia de ejecución
+
+Resultado y tiempo en SQL Server:
+
+![Pérdida por tipo de siniestro en SQL Server](Capitulo_4_Implementacion_de_base_de_datos/evidencia_comparativa_siniestros_sql.png)
+
+Resultado y tiempos en MongoDB:
+
+![Pérdida por tipo de siniestro en MongoDB](Capitulo_4_Implementacion_de_base_de_datos/evidencia_comparativa_siniestros_mongodb.png)
+
+| Motor | Tiempos de las 6 ejecuciones (ms) | Mediana sin la primera |
+| :--- | :--- | :---: |
+| SQL Server | 35, 27, 34, 28, 22, 22 | **27 ms** |
+| MongoDB | 372, 45, 48, 41, 45, 55 | **45 ms** |
+
+**Conclusión.** Ambos motores dan el mismo resultado, y SQL Server es unas 1.7 veces más rápido. Los siniestros están en tablas propias y pequeñas: SQL Server lee 6 000 afectaciones y 4 000 eventos, con filas cortas. MongoDB recorre los 22 000 documentos completos de la bitácora (clima, labores, fotos) para usar los 4 000 que tienen un siniestro. Para sumar valores numéricos de datos ya estructurados conviene SQL Server.
+
+#### C. Renzo – Incidencias no cerradas por prioridad
+
+- **Archivos:** [`renzo.sql`](Capitulo_4_Implementacion_de_base_de_datos/scripts/04_consultas/renzo.sql) y [`renzo.js`](Capitulo_4_Implementacion_de_base_de_datos/scripts/04_consultas/renzo.js)
+
+##### Evidencia de ejecución
+
+> *Espacio reservado para las capturas de Renzo: resultado y tiempos en SSMS, salida de MongoDB Compass y conclusión.*
+
+#### D. José – Ventas pagadas por tipo de producto
+
+- **Archivos:** [`jose.sql`](Capitulo_4_Implementacion_de_base_de_datos/scripts/04_consultas/jose.sql) y [`jose.js`](Capitulo_4_Implementacion_de_base_de_datos/scripts/04_consultas/jose.js)
+
+##### Evidencia de ejecución
+
+> *Espacio reservado para las capturas de José: resultado y tiempos en SSMS, salida de MongoDB Compass y conclusión.*
 
 # Bibliografía
 
