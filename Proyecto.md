@@ -2144,14 +2144,17 @@ db.bitacora_campo.aggregate([
   } },
   { $sort: { "_id.mes": 1, perdida_total: -1 } },
   { $project: { _id: 0, tipo: "$_id.tipo", mes: "$_id.mes", siniestros: 1, perdida_total: 1 } }
-])
+]).forEach(d => print(Object.entries(d).map(([k, v]) => k + ": " + v).join(" | ")))
 
 // Consulta 5. Registros de bitácora con helada (< 0 °C) y fotos adjuntas
 db.bitacora_campo.find(
   { "clima.temp_min_c": { $lt: 0 }, "fotos.0": { $exists: true } },
   { _id: 0, fecha: 1, "parcela.nombre": 1, tipo_registro: 1,
     "clima.temp_min_c": 1, fotos: 1, observaciones: 1 }
-).sort({ fecha: 1 })
+).sort({ fecha: 1 }).forEach(d => print(
+  d.fecha.toISOString().slice(0, 10) + " | " + d.parcela.nombre + " | " + d.tipo_registro +
+  " | temp_min_c: " + d.clima.temp_min_c + " | fotos: " + d.fotos.length
+))
 
 // Consulta 6. Las 5 parcelas más afectadas por siniestros
 db.bitacora_campo.aggregate([
@@ -2172,12 +2175,32 @@ db.bitacora_campo.aggregate([
                 hectareas: { $round: ["$hectareas", 2] }, siniestros: 1,
                 dano_promedio: { $round: ["$dano_promedio", 2] },
                 perdida_total: 1, perdida_por_hectarea: 1 } }
-])
+]).forEach(d => print(
+  d.id_empresa + " | " + d.parcela + " | hectáreas: " + d.hectareas + " | siniestros: " + d.siniestros +
+  " | daño prom.: " + d.dano_promedio + " | pérdida: " + d.perdida_total +
+  " | pérdida/ha: " + d.perdida_por_hectarea
+))
 ```
 
 ##### Evidencia de ejecución
 
-> *Espacio reservado para las capturas de pantalla de ejecución y resultados en MongoDB Compass.*
+**Consulta 4. Siniestros por tipo y mes con la pérdida total**
+
+![Resultado de la consulta NoSQL 4](Capitulo_4_Implementacion_de_base_de_datos/evidencia_consulta_nosql4.png)
+
+Los cinco grupos muestran que la mayor pérdida corresponde a la helada de diciembre de 2026 (18450 soles en dos afectaciones), seguida por la plaga de insectos de noviembre (1500), la helada de noviembre (800), la sequía de octubre (300) y la granizada de diciembre (150).
+
+**Consulta 5. Registros de bitácora con helada (temperatura bajo 0 °C) y fotos adjuntas**
+
+![Resultado de la consulta NoSQL 5](Capitulo_4_Implementacion_de_base_de_datos/evidencia_consulta_nosql5.png)
+
+Siete registros cumplen la condición: van del 01/08/2026 al 09/12/2026, todos con fotografías adjuntas (de 1 a 4) y temperaturas mínimas entre -1.5 °C y -5 °C; la helada de mayor impacto (Parcela Mantaro A, -5 °C) tiene 4 fotos.
+
+**Consulta 6. Las 5 parcelas más afectadas por siniestros**
+
+![Resultado de la consulta NoSQL 6](Capitulo_4_Implementacion_de_base_de_datos/evidencia_consulta_nosql6.png)
+
+La Parcela Mantaro A (empresa 3) encabeza la lista con 18000 soles de pérdida (9000 por hectárea) y un daño promedio del 100 %; luego aparecen la Hectárea 1 y la Hectárea 2 de la empresa 1, y dos parcelas con 450 soles: Parcela Mantaro B (375 por hectárea) y Hectárea 1 de la empresa 2 (300 por hectárea).
 
 #### C. Renzo – `incidencias`
 
