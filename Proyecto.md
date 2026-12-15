@@ -1867,12 +1867,40 @@ Las consultas marcadas como *por desarrollar* tienen una plantilla comentada en 
 | **1** | **Árbol Genealógico Recursivo y Detección de Consanguinidad** | RF-04, RF-05 | `Animal` | **CTE recursiva** (`WITH Ancestros`) que recorre `id_padre` e `id_madre` para detectar si el macho candidato (`VAC-001`) es ancestro de la hembra (`VAC-005`). Es la misma lógica que usa `trg_Empadre_Procesar`. |
 | **2** | **Evolución de Ganancia de Peso (GDP)** | RF-03 | `Control_Peso`, `Animal`, `Raza` | **Funciones de ventana** (`LAG() OVER (PARTITION BY id_animal ORDER BY fecha_pesaje)`) y `DATEDIFF` para calcular la ganancia total y la ganancia diaria de peso. |
 | **3** | **Eficiencia Reproductiva y Natalidad** | RF-04 | `Empadre`, `Animal` (doble alias), `Parto` | `LEFT JOIN` entre empadres y partos; muestra la fecha esperada de parto calculada por trigger y el porcentaje de supervivencia neonatal. |
-| **4** | **Mortalidad por Lote y Etapa** | | `Movimiento_Lote`, `Lote_Animal` | Procedimiento de reporte con `HAVING`, subconsulta y `TRY…CATCH`. *Por desarrollar.* |
-| **5** | **Ranking de Reproductores por Natalidad** | | `Empadre`, `Parto`, `Animal` | Procedimiento con cursor, `IF-ELSE` y `TRY…CATCH`. *Por desarrollar.* |
+| **4** | **Mortalidad por Lote y Etapa** | RF-03 | `Movimiento_Lote`, `Lote_Animal`, `Raza` | Procedimiento `dbo.sp_Reporte_Mortalidad_Lote`: suma las muertes por lote en un rango de fechas; el `HAVING` con subconsulta deja los lotes cuya tasa es igual o mayor que la tasa general de la empresa; `TRY…CATCH` y `THROW 51000–51002`. |
+| **5** | **Ranking de Reproductores por Natalidad** | RF-04 | `Empadre`, `Parto`, `Animal`, `Raza`, `Especie_Animal` | Procedimiento `dbo.sp_Ranking_Reproductores`: cursor sobre los machos con empadres; calcula natalidad (partos / empadres concluidos) y supervivencia de crías; `IF…ELSE` los clasifica en Alto, Medio, Bajo o Sin resultados aún; `RANK()` por especie; `TRY…CATCH` y `THROW 51010–51011`. |
 
 ##### Evidencia de ejecución
 
-> *Espacio reservado para las capturas de pantalla de ejecución y resultados de `alvaro.sql` en SQL Server Management Studio (SSMS).*
+**Consulta 1. Árbol genealógico y detección de consanguinidad**
+
+![Resultado de la consulta 1](Capitulo_4_Implementacion_de_base_de_datos/evidencia_consulta1.png)
+
+`VAC-001` aparece en la generación 2 de los ancestros de `VAC-005`: es su abuelo, por lo que el cruce se marca con riesgo de consanguinidad.
+
+**Consulta 2. Evolución de ganancia de peso**
+
+![Resultado de la consulta 2](Capitulo_4_Implementacion_de_base_de_datos/evidencia_consulta2.png)
+
+`VAC-005` tiene la mayor ganancia diaria (0.903 kg/día en el primer intervalo), aunque baja hasta 0.700 kg/día en el último. El primer pesaje de cada animal muestra `NULL` porque no hay uno anterior con qué comparar.
+
+**Consulta 3. Eficiencia reproductiva y natalidad**
+
+![Resultado de la consulta 3](Capitulo_4_Implementacion_de_base_de_datos/evidencia_consulta3.png)
+
+De los cuatro empadres, uno ya tiene parto: una cría viva, nacida dos días antes de la fecha esperada. Los otros tres siguen en gestación.
+
+**Consulta 4. Mortalidad por lote y etapa**
+
+![Resultado de la consulta 4](Capitulo_4_Implementacion_de_base_de_datos/evidencia_consulta4.png)
+
+La tasa general de la empresa 1 es 6.67 % (9 muertes de 135 animales). La superan el lote de recría `LOTE-CUY-2026-03` (11.43 %, todas las muertes por un siniestro) y el lote de engorde `LOTE-CUY-2026-01` (8.33 %, sin muertes por siniestro).
+
+**Consulta 5. Ranking de reproductores por natalidad**
+
+![Resultado de la consulta 5](Capitulo_4_Implementacion_de_base_de_datos/evidencia_consulta5.png)
+
+En la empresa 1, `VAC-004` obtiene la clasificación Alto y `VAC-001` no tiene puesto porque su único empadre sigue en gestación. En la empresa 2, `CUY-001` queda en Medio por su supervivencia de 87.50 % (7 crías vivas y 1 muerta).
 
 #### B. Mauricio – Agrícola, inventario, labores y siniestros
 
@@ -1949,7 +1977,7 @@ Cada integrante mide al menos una de sus consultas con el volumen de datos de `0
 
 | Integrante | Consulta medida | Índice propuesto | Lecturas lógicas (antes → después) | Tiempo de CPU (antes → después) | Operador del plan (antes → después) |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| Alvaro | | | | | |
+| Alvaro | Consulta 2 – Evolución de ganancia de peso | Índice no agrupado `IX_ControlPeso_Animal_Fecha` sobre `dbo.Control_Peso (id_animal, fecha_pesaje) INCLUDE (peso_registrado)` | 535 → 22 (en `Control_Peso`) | 32 ms → 0 ms | Clustered Index Scan → Index Seek |
 | Mauricio | Consulta 6 – Control de stock actual y alertas de reposición | Índice no agrupado `IX_Kardex_Insumo_Tipo` sobre `dbo.Kardex_Inventario (id_insumo, tipo_movimiento) INCLUDE (cantidad)` | *(completar con la medición en SSMS)* | *(completar con la medición en SSMS)* | *(completar con la medición en SSMS)* |
 | Renzo | | | | | |
 | José | | | | | |
@@ -1958,9 +1986,27 @@ Al terminar, se vuelven a ejecutar los scripts 01, 02 y 03 para regresar a los d
 
 ##### Evidencia de la medición
 
-Cada integrante adjunta dos capturas de SSMS: una antes y otra después de crear el índice. Cada captura muestra el plan de ejecución real y la pestaña **Mensajes** con las lecturas lógicas y los tiempos de `SET STATISTICS IO, TIME`.
+Cada integrante adjunta cuatro capturas de SSMS, dos antes y dos después de crear el índice: el plan de ejecución real y la pestaña **Mensajes**, con las lecturas lógicas y los tiempos de `SET STATISTICS IO, TIME`.
 
-> *Espacio reservado para las capturas de Alvaro: plan de ejecución y estadísticas antes y después del índice.*
+**Alvaro – Consulta 2. Evolución de ganancia de peso** (100 020 pesajes en `Control_Peso`)
+
+Plan de ejecución antes del índice:
+
+![Plan de ejecución de la consulta 2 antes del índice](Capitulo_4_Implementacion_de_base_de_datos/evidencia_medicion2_plan_antes.png)
+
+Lecturas y tiempos antes del índice:
+
+![Estadísticas de la consulta 2 antes del índice](Capitulo_4_Implementacion_de_base_de_datos/evidencia_medicion2_mensajes_antes.png)
+
+Plan de ejecución después del índice:
+
+![Plan de ejecución de la consulta 2 después del índice](Capitulo_4_Implementacion_de_base_de_datos/evidencia_medicion2_plan_despues.png)
+
+Lecturas y tiempos después del índice:
+
+![Estadísticas de la consulta 2 después del índice](Capitulo_4_Implementacion_de_base_de_datos/evidencia_medicion2_mensajes_despues.png)
+
+Antes del índice, SQL Server recorría los 100 020 pesajes (*Clustered Index Scan*) para obtener 11 filas. Con el índice accede directamente a los pesajes de los 7 animales de la empresa (*Index Seek*) y lee solo esas 11 filas. Las lecturas lógicas bajan de 535 a 22 (96 % menos) y el tiempo transcurrido, de 139 ms a 98 ms. El tiempo de CPU de 0 ms indica que fue demasiado corto para medirse.
 
 > *Espacio reservado para las capturas de Mauricio: plan de ejecución y estadísticas antes y después del índice.*
 
@@ -1982,13 +2028,93 @@ Cada integrante implementa tres consultas sobre la colección de su área.
 
 | N.º | Consulta | Técnica y lógica desarrollada |
 | :---: | :--- | :--- |
-| **1** | **Animales tratados por una enfermedad en los últimos meses** | *Por desarrollar.* |
-| **2** | **Ganancia de peso promedio por raza** | *Por desarrollar.* |
-| **3** | **Ancestros de un animal hasta varias generaciones** | *Por desarrollar.* |
+| **1** | **Animales tratados por una enfermedad en los últimos meses** | `$match` con `$elemMatch` (tratamientos con enfermedad entre el 14/09/2026 y el 14/12/2026) → `$unwind` de `eventos_sanitarios` → segundo `$match` para dejar solo esos eventos → `$project` con la fecha en hora de Lima, los animales tratados y los medicamentos. Excluye desparasitaciones y vitaminas sin enfermedad asociada. |
+| **2** | **Ganancia de peso promedio por raza** | `$match` de los documentos con `resumen_peso` → `$group` por especie y raza con `$avg` y `$max` de la ganancia diaria ya calculada (patrón de campos calculados) → `$sort` descendente → conversión a gramos por día. |
+| **3** | **Ancestros de un animal hasta varias generaciones** | `$match` del animal → `$unwind` de `genealogia.ancestros` (patrón de árbol con ancestros) hasta la generación 3 → `$lookup` sobre la misma colección, por empresa y código, para traer el estado actual de cada ancestro → `$sort` por generación. |
+
+Código `mongosh` de las tres consultas. El `forEach` final solo muestra cada documento en una línea:
+
+```js
+// Consulta 1. Animales y lotes tratados por una enfermedad en los últimos 3 meses
+db.historial_animal.aggregate([
+  { $match: { eventos_sanitarios: { $elemMatch: {
+      tipo: "Tratamiento", enfermedad: { $ne: null },
+      fecha: { $gte: ISODate("2026-09-14T05:00:00Z"), $lt: ISODate("2026-12-15T05:00:00Z") } } } } },
+  { $unwind: "$eventos_sanitarios" },
+  { $match: {
+      "eventos_sanitarios.tipo": "Tratamiento",
+      "eventos_sanitarios.enfermedad": { $ne: null },
+      "eventos_sanitarios.fecha": { $gte: ISODate("2026-09-14T05:00:00Z"), $lt: ISODate("2026-12-15T05:00:00Z") } } },
+  { $sort: { "eventos_sanitarios.fecha": 1 } },
+  { $project: {
+      _id: 0, codigo: 1, especie: 1,
+      enfermedad: "$eventos_sanitarios.enfermedad",
+      tratamiento: "$eventos_sanitarios.tipo_tratamiento",
+      fecha: { $dateToString: { format: "%d/%m/%Y", date: "$eventos_sanitarios.fecha", timezone: "America/Lima" } },
+      animales_tratados: { $ifNull: ["$eventos_sanitarios.cantidad_animales", 1] },
+      medicamentos: "$eventos_sanitarios.medicamentos.insumo" } }
+]).forEach(d => print(Object.entries(d).map(([k, v]) => k + ": " + v).join(" | ")))
+
+// Consulta 2. Ganancia de peso promedio por raza
+db.historial_animal.aggregate([
+  { $match: { resumen_peso: { $exists: true } } },
+  { $group: {
+      _id: { especie: "$especie", raza: "$raza" },
+      registros: { $sum: 1 },
+      promedio_kg: { $avg: "$resumen_peso.ganancia_diaria_kg" },
+      mejor_kg: { $max: "$resumen_peso.ganancia_diaria_kg" } } },
+  { $sort: { promedio_kg: -1 } },
+  { $project: {
+      _id: 0, especie: "$_id.especie", raza: "$_id.raza", registros: 1,
+      promedio_g_dia: { $round: [{ $multiply: ["$promedio_kg", 1000] }, 1] },
+      mejor_g_dia: { $round: [{ $multiply: ["$mejor_kg", 1000] }, 1] } } }
+]).forEach(d => print(Object.entries(d).map(([k, v]) => k + ": " + v).join(" | ")))
+
+// Consulta 3. Ancestros de VAC-005 hasta tres generaciones, con su estado actual
+db.historial_animal.aggregate([
+  { $match: { id_empresa: 1, codigo: "VAC-005" } },
+  { $unwind: "$genealogia.ancestros" },
+  { $match: { "genealogia.ancestros.generacion": { $lte: 3 } } },
+  { $lookup: {
+      from: "historial_animal",
+      let: { empresa: "$id_empresa", ancestro: "$genealogia.ancestros.codigo" },
+      pipeline: [
+        { $match: { $expr: { $and: [
+            { $eq: ["$id_empresa", "$$empresa"] },
+            { $eq: ["$codigo", "$$ancestro"] } ] } } },
+        { $project: { _id: 0, estado: 1, proposito: 1 } } ],
+      as: "ficha" } },
+  { $sort: { "genealogia.ancestros.generacion": 1, "genealogia.ancestros.codigo": 1 } },
+  { $project: {
+      _id: 0,
+      generacion: "$genealogia.ancestros.generacion",
+      parentesco: "$genealogia.ancestros.parentesco",
+      codigo: "$genealogia.ancestros.codigo",
+      raza: "$genealogia.ancestros.raza",
+      estado: { $first: "$ficha.estado" },
+      proposito: { $first: "$ficha.proposito" } } }
+]).forEach(d => print(Object.entries(d).map(([k, v]) => k + ": " + v).join(" | ")))
+```
 
 ##### Evidencia de ejecución
 
-> *Espacio reservado para las capturas de pantalla de ejecución y resultados en MongoDB Compass.*
+**Consulta 1. Animales y lotes tratados por una enfermedad**
+
+![Resultado de la consulta NoSQL 1](Capitulo_4_Implementacion_de_base_de_datos/evidencia_consulta_nosql1.png)
+
+Entre el 14/09/2026 y el 14/12/2026 hubo cuatro tratamientos por tres enfermedades. La Salmonelosis del lote `LOTE-CUY-2026-01` requirió dos: uno curativo a los 6 cuyes afectados y, al día siguiente, uno preventivo a 32.
+
+**Consulta 2. Ganancia de peso promedio por raza**
+
+![Resultado de la consulta NoSQL 2](Capitulo_4_Implementacion_de_base_de_datos/evidencia_consulta_nosql2.png)
+
+Holstein promedia 596.7 g/día en tres registros; Corriedale, 87.1 g/día en uno; y Perú, 7.2 g/día en dos. Como cada raza es de una especie distinta, los valores sirven para seguir a cada una y no para compararlas entre sí.
+
+**Consulta 3. Ancestros de un animal**
+
+![Resultado de la consulta NoSQL 3](Capitulo_4_Implementacion_de_base_de_datos/evidencia_consulta_nosql3.png)
+
+`VAC-005` tiene cuatro ancestros registrados en dos generaciones, todos vivos. `VAC-001` es su abuelo materno, lo que coincide con el riesgo de consanguinidad detectado en la consulta 1 de SQL Server.
 
 #### B. Mauricio – `bitacora_campo`
 
