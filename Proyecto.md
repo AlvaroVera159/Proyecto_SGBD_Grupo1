@@ -1475,7 +1475,7 @@ Para elegir el SGBD no relacional se aplicaron los criterios siguientes, derivad
 | :--- | :--- | :--- | :--- | :--- |
 | **Modelo de datos** | Documentos BSON/JSON con subdocumentos y arreglos anidados | Familias de columnas (*wide-row*) con esquema fijo en CQL | Documentos JSON con acceso clave-valor | Documentos JSON jerárquicos (colecciones y subcolecciones) |
 | **Validación de esquema** | Validador `$jsonSchema` por colección con `validationLevel` y `validationAction` (MongoDB, s. f.) | Esquema fijo definido en CQL; no valida documentos flexibles | Validación por documento, opcional y orientada a la aplicación | Reglas de seguridad y validación básicas en la nube |
-| **Consultas y agregación** | *Aggregation pipeline* (`$match`, `$group`, `$lookup`, `$graphLookup`) e índices multiclave | CQL limitado a la clave de partición; sin uniones ni agregaciones complejas | N1QL (SQL para documentos) y vistas *map-reduce* | Consultas simples por colección; sin agregaciones del lado del servidor |
+| **Consultas y agregación** | *Aggregation pipeline* (`$match`, `$group`, `$lookup`, `$graphLookup`) e índices multiclave | CQL limitado a la clave de partición; sin uniones ni agregaciones complejas | N1QL (SQL para documentos) y vistas *map-reduce* | Consultas simples por colección; agregaciones básicas (`count`, `sum`, `average`), sin un *pipeline* como el de MongoDB |
 | **Escalabilidad** | *Sharding* horizontal y réplicas | Escalamiento lineal, orientado a alta escritura distribuida | Clústeres con *sharding* y réplica | Escalado administrado por el proveedor |
 | **Rendimiento** | Buen rendimiento en lectura de documentos completos y escritura con índices | Muy alto en escritura masiva; lectura por clave de partición | Baja latencia por uso de memoria y disco | Latencia dependiente de la red y del plan contratado |
 | **Despliegue y costo** | *Community Edition* gratuita; ejecución local en `localhost:27017` | *Open source*, pero de operación y mantenimiento complejos | *Community Edition* gratuita; funciones empresariales de pago | Servicio en la nube; requiere conexión a internet y un plan |
@@ -1586,15 +1586,16 @@ El diagrama de documentos se obtiene directamente de la base con la opción de i
 1. Abrir Hackolade y crear un modelo para el motor **MongoDB**.
 2. Elegir la ingeniería inversa desde MongoDB (*Reverse-engineer from MongoDB*) e ingresar la cadena de conexión `mongodb://localhost:27017` y la base `AgriTechNoSQL`.
 3. Seleccionar las cuatro colecciones (`historial_animal`, `bitacora_campo`, `incidencias` y `reportes_diarios`) y generar el modelo: Hackolade lee los validadores y los documentos cargados y dibuja cada colección con sus campos, los subdocumentos y arreglos anidados y las referencias.
-4. Guardar el modelo y exportar el diagrama.
+4. Añadir la relación de auto-referencia de la genealogía: **Actions > Add relationship** (o arrastrando el campo hijo sobre el campo padre) con tipo **Foreign Key**, padre `historial_animal.codigo` e hijos `historial_animal.genealogia.padre` y `historial_animal.genealogia.madre` (cardinalidad `1` a `0..n`).
+5. Guardar el modelo y exportar el diagrama como **PNG** (es la imagen que se incrusta en el informe; el SVG de Hackolade contiene HTML incrustado que Word no muestra bien).
 
-El diagrama resultante conserva la estructura del código PlantUML de [`diagramas/AgriTechDB_Documentos.puml`](Capitulo_4_Implementacion_de_base_de_datos/diagramas/AgriTechDB_Documentos.puml):
-
-![Diagrama de documentos de AgriTechNoSQL](Capitulo_4_Implementacion_de_base_de_datos/AgriTechDB_Documentos.svg)
+**Modelo de Hackolade:** [`AgriTechDB_Hackolade.hck.json`](Capitulo_4_Implementacion_de_base_de_datos/diagramas/AgriTechDB_Hackolade.hck.json)
 
 #### D. Evidencia de Implementación del Diagrama de Documentos
 
-> *Espacio reservado para la captura de Hackolade con el modelo de documentos de `AgriTechNoSQL` (colecciones, campos y relaciones).*
+![Diagrama de documentos de AgriTechNoSQL (Hackolade)](Capitulo_4_Implementacion_de_base_de_datos/diagramas/AgriTechDB_Hackolade.png)
+
+El diagrama muestra las dos relaciones añadidas: `genealogia.padre` y `genealogia.madre` aparecen marcadas como `fk` y unidas por su línea de relación con `historial_animal.codigo`.
 
 <!-- ![Evidencia de Hackolade](Capitulo_4_Implementacion_de_base_de_datos/evidencia_hackolade_mongodb.png) -->
 
@@ -1922,6 +1923,7 @@ En la empresa 1, `VAC-004` obtiene la clasificación Alto y `VAC-001` no tiene p
 - **Enunciado:** calcular la pérdida estimada por siniestros de cultivo, agrupada por temporada (año), cultivo y tipo de siniestro en un rango de fechas, mostrando solo los grupos cuya pérdida total supera la pérdida promedio por afectación de la empresa.
 - **Técnica:** `INNER JOIN` de `Afectacion_Siniestro` con `Evento_Siniestro`, `Tipo_Siniestro`, `Ciclo_Siembra` y `Especie_Cultivo`; `GROUP BY` por `YEAR(fecha_inicio)`, cultivo y tipo; `HAVING` con subconsulta `AVG(perdida_estimada)`; validaciones con `THROW 52000` (fechas nulas), `52001` (rango invertido) y `52002` (empresa inexistente).
 - **Ejecución:** `EXEC dbo.sp_Reporte_Perdidas_Siniestro @id_empresa = 1, @fecha_inicio = '2026-01-01', @fecha_fin = '2026-12-31';`
+- **Nota (empresa 2):** no devuelve filas porque su única afectación (sequía, evento 1) se registró en la parcela, con `Afectacion_Siniestro.id_ciclo_siembra` nulo; como la consulta agrupa por cultivo y une con `Ciclo_Siembra` mediante `INNER JOIN`, no hay grupo que mostrar. Esa pérdida sí se considera en la subconsulta del `HAVING` (promedio de todas las afectaciones de la empresa en el rango).
 
 **Consulta 10 — `dbo.sp_Costo_Hectarea_Parcelas (@id_empresa, @umbral_ha = 2500.00)`**
 
@@ -2003,6 +2005,8 @@ Cada integrante mide al menos una de sus consultas con el volumen de datos de `0
 2. Ejecutar la consulta y anotar las lecturas lógicas, el tiempo de CPU y el tiempo transcurrido, y si el plan usa *Index Scan* o *Index Seek*.
 3. Proponer un índice no agrupado según el plan (columnas del `WHERE` y del `JOIN` como clave, y columnas del `SELECT` en `INCLUDE`).
 4. Volver a ejecutar y comparar el antes y el después.
+
+Anotar siempre lo que realmente muestre el plan: si después de crear el índice el optimizador sigue eligiendo un *Index Scan* (por el volumen real de la tabla, la selectividad o porque el índice no cubre la consulta), se registra tal cual y se explica el motivo.
 
 | Integrante | Consulta medida | Índice propuesto | Lecturas lógicas (antes → después) | Tiempo de CPU (antes → después) | Operador del plan (antes → después) |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -2114,7 +2118,23 @@ Holstein promedia 596.7 g/día en tres registros; Corriedale, 87.1 g/día en uno
 
 ##### Evidencia de ejecución
 
-> *Espacio reservado para las capturas de pantalla de ejecución y resultados en MongoDB Compass.*
+**Consulta 4. Siniestros por tipo y mes con la pérdida total**
+
+![Resultado de la consulta NoSQL 4](Capitulo_4_Implementacion_de_base_de_datos/evidencia_consulta_nosql4.png)
+
+Los cinco grupos muestran que la mayor pérdida corresponde a la helada de diciembre de 2026 (18450 soles en dos afectaciones), seguida por la plaga de insectos de noviembre (1500), la helada de noviembre (800), la sequía de octubre (300) y la granizada de diciembre (150).
+
+**Consulta 5. Registros de bitácora con helada (temperatura bajo 0 °C) y fotos adjuntas**
+
+![Resultado de la consulta NoSQL 5](Capitulo_4_Implementacion_de_base_de_datos/evidencia_consulta_nosql5.png)
+
+Siete registros cumplen la condición: van del 01/08/2026 al 09/12/2026, todos con fotografías adjuntas (de 1 a 4) y temperaturas mínimas entre -1.5 °C y -5 °C; la helada de mayor impacto (Parcela Mantaro A, -5 °C) tiene 4 fotos.
+
+**Consulta 6. Las 5 parcelas más afectadas por siniestros**
+
+![Resultado de la consulta NoSQL 6](Capitulo_4_Implementacion_de_base_de_datos/evidencia_consulta_nosql6.png)
+
+La Parcela Mantaro A (empresa 3) encabeza la lista con 18000 soles de pérdida (9000 por hectárea) y un daño promedio del 100 %; luego aparecen la Hectárea 1 y la Hectárea 2 de la empresa 1, y dos parcelas con 450 soles: Parcela Mantaro B (375 por hectárea) y Hectárea 1 de la empresa 2 (300 por hectárea).
 
 #### C. Renzo – `incidencias`
 

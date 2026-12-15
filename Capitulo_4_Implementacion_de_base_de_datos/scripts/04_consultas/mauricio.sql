@@ -164,6 +164,11 @@ GO
 -- Otro ejemplo (empresa 3: devuelve la helada que destruyó el cultivo de papa):
 -- EXEC dbo.sp_Reporte_Perdidas_Siniestro @id_empresa = 3, @fecha_inicio = '2026-01-01', @fecha_fin = '2026-12-31';
 
+-- Nota: la empresa 2 no devuelve filas porque su única afectación (sequía, evento 1)
+-- se registró a nivel de parcela (Afectacion_Siniestro.id_ciclo_siembra es NULL) y la
+-- consulta agrupa por cultivo con INNER JOIN a Ciclo_Siembra. Esa pérdida sí entra en
+-- el promedio de la subconsulta del HAVING.
+
 -- -----------------------------------------------------------------------------
 -- Consulta 10: Costo por hectárea recorriendo parcelas
 -- Procedimiento con CURSOR: recorre las parcelas de la empresa, suma el costo
@@ -271,6 +276,9 @@ GO
 --    lógicas, el tiempo de CPU, el tiempo transcurrido y si el plan usa
 --    Index Scan o Index Seek.
 -- 4. Crear el índice propuesto, repetir la medición y comparar.
+-- 5. Anotar lo que realmente muestre SSMS: si tras crear el índice el plan sigue
+--    usando Index Scan (por el volumen real de la tabla, la selectividad o porque
+--    el índice no cubre la consulta), se registra tal cual y se explica el motivo.
 -- =============================================================================
 /*
 USE AgriTechDB_Masiva;
