@@ -7,7 +7,9 @@
 --   Consulta 6. Control de stock y alertas de reposición (RF-02)
 --   Consulta 7. Trazabilidad y costo de insumos por parcela y ciclo (RF-01, RF-02)
 --   Consulta 8. Productividad laboral y cumplimiento de planificación (RF-08)
---   Plantillas de las consultas nuevas y de la medición de rendimiento
+--   Consulta 9. Pérdidas por siniestro por cultivo y temporada (RF-12)
+--   Consulta 10. Costo por hectárea recorriendo parcelas (RF-01, RF-02)
+--   Medición y optimización de la consulta 6 (índice propuesto)
 -- PRERREQUISITO: scripts 01, 02 y 03 ejecutados
 -- =============================================================================
 
@@ -101,16 +103,14 @@ WHERE t.id_empresa = @id_empresa AND t.estado = 1
 ORDER BY horas_registradas DESC;
 GO
 
--- =============================================================================
--- CONSULTAS NUEVAS (a completar por el integrante)
--- Rango de códigos de error de este archivo: 52000 - 52099
--- =============================================================================
 
-/* -----------------------------------------------------------------------------
--- Consulta 9 (nueva): Pérdidas por siniestro por cultivo y temporada
--- Plantilla: procedimiento de reporte con HAVING, subconsulta y TRY...CATCH
--- Datos útiles: Evento_Siniestro, Tipo_Siniestro, Afectacion_Siniestro,
---               Ciclo_Siembra, Especie_Cultivo
+-- -----------------------------------------------------------------------------
+-- Consulta 9: Pérdidas por siniestro por cultivo y temporada
+-- Procedimiento de reporte: agrupa las afectaciones de siniestro con ciclo de
+-- cultivo por temporada (año), cultivo y tipo de siniestro. El HAVING con
+-- subconsulta deja solo los grupos cuya pérdida total supera la pérdida
+-- promedio por afectación de la empresa en el rango de fechas. Manejo de
+-- errores con TRY...CATCH y THROW.
 -- -----------------------------------------------------------------------------
 CREATE OR ALTER PROCEDURE dbo.sp_Reporte_Perdidas_Siniestro
     @id_empresa   INT,
@@ -119,81 +119,171 @@ CREATE OR ALTER PROCEDURE dbo.sp_Reporte_Perdidas_Siniestro
 AS
 BEGIN
     SET NOCOUNT ON;
+
     BEGIN TRY
+        IF @fecha_inicio IS NULL OR @fecha_fin IS NULL
+            THROW 52000, 'Debe indicar la fecha de inicio y la fecha de fin.', 1;
+
         IF @fecha_inicio > @fecha_fin
-            THROW 52000, 'La fecha de inicio no puede ser mayor que la fecha de fin.', 1;
+            THROW 52001, 'La fecha de inicio no puede ser mayor que la fecha de fin.', 1;
 
         IF NOT EXISTS (SELECT 1 FROM dbo.Empresa WHERE id_empresa = @id_empresa)
-            THROW 52001, 'La empresa indicada no existe.', 1;
+            THROW 52002, 'La empresa indicada no existe.', 1;
 
-        -- SELECT ...
-        -- FROM ...
-        -- WHERE ...
-        -- GROUP BY ...
-        -- HAVING ... (por ejemplo, pérdida mayor que el promedio, con una subconsulta)
+        SELECT YEAR(es.fecha_inicio)    AS temporada,
+               ec.nombre_cultivo        AS cultivo,
+               ts.nombre_siniestro      AS tipo_siniestro,
+               COUNT(*)                 AS afectaciones,
+               SUM(af.perdida_estimada) AS perdida_total
+        FROM dbo.Afectacion_Siniestro af
+        INNER JOIN dbo.Evento_Siniestro es ON af.id_evento_siniestro = es.id_evento_siniestro
+        INNER JOIN dbo.Tipo_Siniestro ts   ON es.id_tipo_siniestro   = ts.id_tipo_siniestro
+        INNER JOIN dbo.Ciclo_Siembra cs    ON af.id_ciclo_siembra    = cs.id_ciclo_siembra
+        INNER JOIN dbo.Especie_Cultivo ec  ON cs.id_especie_cultivo  = ec.id_especie_cultivo
+        WHERE es.id_empresa = @id_empresa
+          AND es.fecha_inicio BETWEEN @fecha_inicio AND @fecha_fin
+        GROUP BY YEAR(es.fecha_inicio), ec.nombre_cultivo, ts.nombre_siniestro
+        HAVING SUM(af.perdida_estimada) > (
+                   SELECT AVG(af2.perdida_estimada)
+                   FROM dbo.Afectacion_Siniestro af2
+                   INNER JOIN dbo.Evento_Siniestro es2 ON af2.id_evento_siniestro = es2.id_evento_siniestro
+                   WHERE es2.id_empresa = @id_empresa
+                     AND es2.fecha_inicio BETWEEN @fecha_inicio AND @fecha_fin
+               )
+        ORDER BY temporada, perdida_total DESC;
     END TRY
     BEGIN CATCH
         THROW;
     END CATCH;
 END;
 GO
------------------------------------------------------------------------------ */
 
-/* -----------------------------------------------------------------------------
--- Consulta 10 (nueva): Costo por hectárea recorriendo parcelas
--- Plantilla: procedimiento con CURSOR, IF-ELSE y TRY...CATCH
--- Datos útiles: Parcela, Ciclo_Siembra, Aplicacion_Insumo, Kardex_Inventario
+-- Ejemplo de ejecución (empresa 1: devuelve el siniestro por plaga que supera
+-- el promedio; empresa 3: devuelve la helada que destruyó el cultivo de papa):
+-- EXEC dbo.sp_Reporte_Perdidas_Siniestro @id_empresa = 1, @fecha_inicio = '2026-01-01', @fecha_fin = '2026-12-31';
+-- EXEC dbo.sp_Reporte_Perdidas_Siniestro @id_empresa = 3, @fecha_inicio = '2026-01-01', @fecha_fin = '2026-12-31';
+
+-- -----------------------------------------------------------------------------
+-- Consulta 10: Costo por hectárea recorriendo parcelas
+-- Procedimiento con CURSOR: recorre las parcelas de la empresa, suma el costo
+-- de los insumos aplicados en todos sus ciclos de siembra y calcula el costo
+-- por hectárea. Con IF...ELSE clasifica cada parcela como "sin costos",
+-- "costo normal" o "costo alto" según el umbral recibido. Manejo de errores
+-- con TRY...CATCH y THROW.
 -- -----------------------------------------------------------------------------
 CREATE OR ALTER PROCEDURE dbo.sp_Costo_Hectarea_Parcelas
-    @id_empresa INT
+    @id_empresa INT,
+    @umbral_ha  DECIMAL(12,2) = 2500.00
 AS
 BEGIN
     SET NOCOUNT ON;
-    DECLARE @id_parcela INT, @nombre VARCHAR(100);
 
-    DECLARE cur CURSOR LOCAL FAST_FORWARD FOR
-        SELECT id_parcela, nombre_parcela
+    DECLARE @id_parcela       INT,
+            @nombre_parcela   VARCHAR(100),
+            @tamano_hectareas DECIMAL(10,2),
+            @costo_total      DECIMAL(12,2),
+            @costo_por_hectarea DECIMAL(12,2),
+            @clasificacion    VARCHAR(30);
+
+    DECLARE @resultado TABLE (
+        parcela            VARCHAR(100),
+        hectareas          DECIMAL(10,2),
+        costo_total        DECIMAL(12,2),
+        costo_por_hectarea DECIMAL(12,2),
+        clasificacion      VARCHAR(30)
+    );
+
+    DECLARE cur_parcelas CURSOR LOCAL FAST_FORWARD FOR
+        SELECT id_parcela, nombre_parcela, tamano_hectareas
         FROM dbo.Parcela
-        WHERE id_empresa = @id_empresa;
+        WHERE id_empresa = @id_empresa
+        ORDER BY nombre_parcela;
 
     BEGIN TRY
-        OPEN cur;
-        FETCH NEXT FROM cur INTO @id_parcela, @nombre;
+        IF NOT EXISTS (SELECT 1 FROM dbo.Empresa WHERE id_empresa = @id_empresa)
+            THROW 52010, 'La empresa indicada no existe.', 1;
+
+        IF NOT EXISTS (SELECT 1 FROM dbo.Parcela WHERE id_empresa = @id_empresa)
+            THROW 52011, 'La empresa no tiene parcelas registradas.', 1;
+
+        IF @umbral_ha < 0
+            THROW 52012, 'El umbral por hectárea no puede ser negativo.', 1;
+
+        OPEN cur_parcelas;
+        FETCH NEXT FROM cur_parcelas INTO @id_parcela, @nombre_parcela, @tamano_hectareas;
+
         WHILE @@FETCH_STATUS = 0
         BEGIN
-            -- Calcular el costo de la parcela
-            -- IF ... ELSE ... (clasificar el costo)
-            FETCH NEXT FROM cur INTO @id_parcela, @nombre;
-        END;
-        CLOSE cur;
-        DEALLOCATE cur;
+            SELECT @costo_total = ISNULL(SUM(ai.dosis_aplicada * ISNULL(k.costo_unitario, 0)), 0)
+            FROM dbo.Ciclo_Siembra cs
+            LEFT JOIN dbo.Aplicacion_Insumo ai ON ai.id_ciclo_siembra = cs.id_ciclo_siembra
+            LEFT JOIN dbo.Kardex_Inventario k  ON k.id_kardex = ai.id_kardex
+            WHERE cs.id_parcela = @id_parcela;
+
+            IF @costo_total = 0
+            BEGIN
+                SET @costo_por_hectarea = 0;
+                SET @clasificacion = 'Sin costos registrados';
+            END
+            ELSE
+            BEGIN
+                SET @costo_por_hectarea = CAST(@costo_total / NULLIF(@tamano_hectareas, 0) AS DECIMAL(12,2));
+
+                IF @costo_por_hectarea > @umbral_ha
+                    SET @clasificacion = 'Costo por hectárea alto';
+                ELSE
+                    SET @clasificacion = 'Costo por hectárea normal';
+            END
+
+            INSERT INTO @resultado (parcela, hectareas, costo_total, costo_por_hectarea, clasificacion)
+            VALUES (@nombre_parcela, @tamano_hectareas, @costo_total, @costo_por_hectarea, @clasificacion);
+
+            FETCH NEXT FROM cur_parcelas INTO @id_parcela, @nombre_parcela, @tamano_hectareas;
+        END
+
+        CLOSE cur_parcelas;
+        DEALLOCATE cur_parcelas;
+
+        SELECT parcela, hectareas, costo_total, costo_por_hectarea, clasificacion
+        FROM @resultado
+        ORDER BY costo_por_hectarea DESC;
     END TRY
     BEGIN CATCH
-        IF CURSOR_STATUS('local', 'cur') >= 0 CLOSE cur;
-        IF CURSOR_STATUS('local', 'cur') >= -1 DEALLOCATE cur;
+        IF CURSOR_STATUS('local', 'cur_parcelas') >= 0 CLOSE cur_parcelas;
+        IF CURSOR_STATUS('local', 'cur_parcelas') >= -1 DEALLOCATE cur_parcelas;
         THROW;
     END CATCH;
 END;
 GO
------------------------------------------------------------------------------ */
 
+-- Ejemplos de ejecución:
+-- EXEC dbo.sp_Costo_Hectarea_Parcelas @id_empresa = 1;                      -- umbral por defecto (S/ 2500/ha)
+-- EXEC dbo.sp_Costo_Hectarea_Parcelas @id_empresa = 3, @umbral_ha = 2000;   -- umbral personalizado
 
 -- =============================================================================
--- MEDICIÓN Y OPTIMIZACIÓN (plantilla)
+-- MEDICIÓN Y OPTIMIZACIÓN (Consulta 6 · Control de stock actual)
 -- 1. Ejecutar antes 05_carga_masiva_rendimiento.sql para tener volumen de datos.
 -- 2. Activar el plan de ejecución real en SSMS (Ctrl + M).
+-- 3. Ejecutar la consulta 6 con SET STATISTICS IO, TIME ON y anotar las lecturas
+--    lógicas, el tiempo de CPU, el tiempo transcurrido y si el plan usa
+--    Index Scan o Index Seek.
+-- 4. Crear el índice propuesto, repetir la medición y comparar.
 -- =============================================================================
 /*
 SET STATISTICS IO, TIME ON;
 
--- (a) ANTES: ejecutar la consulta elegida y anotar lecturas lógicas, tiempo de CPU
---     y si el plan usa Scan o Seek.
+-- (a) ANTES: ejecutar la consulta 6 de este archivo y anotar las métricas.
 
--- (b) Proponer un índice según el plan, por ejemplo:
--- CREATE NONCLUSTERED INDEX IX_Kardex_Insumo_Tipo
---     ON dbo.Kardex_Inventario (id_insumo, tipo_movimiento) INCLUDE (cantidad);
+-- (b) Índice propuesto: acelera el JOIN y la agregación sobre Kardex_Inventario
+--     (id_insumo y tipo_movimiento son las columnas de unión/agrupación y
+--     cantidad se lee en el INCLUDE para cubrir la consulta).
+CREATE NONCLUSTERED INDEX IX_Kardex_Insumo_Tipo
+    ON dbo.Kardex_Inventario (id_insumo, tipo_movimiento) INCLUDE (cantidad);
 
--- (c) DESPUÉS: volver a ejecutar la misma consulta y comparar.
+-- (c) DESPUÉS: volver a ejecutar la consulta 6 y comparar lecturas lógicas,
+--     tiempo de CPU, tiempo transcurrido y operador del plan (Scan vs. Seek).
 
 SET STATISTICS IO, TIME OFF;
+
+-- Para regresar a los datos de prueba, volver a ejecutar los scripts 01, 02 y 03.
 */

@@ -1417,7 +1417,7 @@ El motor de base de datos asegura el cumplimiento riguroso de las propiedades AC
 ### 4.1.1. Evaluación y elección del sistema de gestión de base de datos relacional
 
 #### A. Criterios de Selección
-Para la selección del motor de base de datos relacional entre las opciones autorizadas por la cátedra (SQL Server, MySQL y Oracle), se establecieron parámetros de evaluación acordes a los requisitos funcionales (RF) y no funcionales (RNF) de AgriTech:
+Para la selección del motor de base de datos relacional entre las opciones autorizadas por la cátedra (SQL Server, MySQL y Oracle), se establecieron parámetros de evaluación acordes a los requisitos funcionales (RF) y no funcionales (RNF) de AgriTech, tomando como referencia los criterios de evaluación de sistemas de gestión de bases de datos de Coronel y Morris (2023):
 
 1. **Integridad Referencial y Restricciones Complejas (RNF-02, RF-04, RF-05):** Capacidad de soportar claves foráneas recursivas en la tabla `Animal` (`id_padre` e `id_madre`), permitiendo construir árboles genealógicos y validar mediante restricciones, funciones de usuario o triggers que no se programen cruces con consanguinidad en `Empadre`.
 2. **Rendimiento en Consultas Complejas y Reportes (RNF-01):** Alta eficiencia del optimizador de consultas para resolver agregaciones y uniones multicapa entre tablas operativas (`Parcela`, `Ciclo_Siembra`, `Cosecha`, `Consumo_Alimentacion`, `Venta`) con tiempos de respuesta en pantalla inferiores a 1 segundo.
@@ -1453,6 +1453,56 @@ Tras evaluar las alternativas frente a los requerimientos de la plataforma **Agr
 A continuación, se presenta la evidencia de la instancia de base de datos relacional creada y conectada en **Microsoft SQL Server**:
 
 ![Instancia de Base de Datos en SQL Server](evidencia_sql_server.png)
+
+### 4.1.2. Evaluación y elección del sistema de gestión de base de datos no relacional
+
+La sección 3.4 definió el enfoque no relacional de AgriTech: cuatro colecciones en **MongoDB** (`historial_animal`, `bitacora_campo`, `incidencias` y `reportes_diarios`) para la información de estructura flexible y dinámica. En esta sección se evalúan las alternativas de base de datos no relacional y se sustenta la elección del motor.
+
+#### A. Criterios de Selección
+
+Para elegir el SGBD no relacional se aplicaron los criterios siguientes, derivados de los requisitos de AgriTech:
+
+1. **Modelo de documentos con estructura flexible (RF-02, RF-12):** capacidad de guardar en un solo documento registros con campos variables (mediciones de campo, fotos, datos climáticos y comentarios en hilo) sin migrar el esquema.
+2. **Validación de esquema en la base de datos (RNF-02, RNF-08):** el motor debe permitir definir campos obligatorios, tipos, rangos y valores permitidos por colección, sin depender solo de la aplicación.
+3. **Consultas de agregación y análisis (RF-08, RF-14):** soporte de filtros, agrupaciones, ordenamientos y funciones de fecha sobre documentos anidados (por ejemplo, pérdidas por siniestro por cultivo y mes).
+4. **Escalabilidad y rendimiento (RNF-01, RNF-07):** crecimiento horizontal del almacenamiento y tiempos de respuesta inferiores a 1 segundo en las consultas de reporte.
+5. **Compatibilidad con el ecosistema del curso:** cliente gráfico (MongoDB Compass), ejecución local, driver oficial e ingeniería inversa para el diagrama de documentos (Hackolade).
+6. **Costo de licenciamiento:** edición gratuita suficiente para desarrollar y sustentar el proyecto.
+
+#### B. Análisis Comparativo de Alternativas
+
+| Criterio | MongoDB | Apache Cassandra | Couchbase | Firebase Firestore |
+| :--- | :--- | :--- | :--- | :--- |
+| **Modelo de datos** | Documentos BSON/JSON con subdocumentos y arreglos anidados | Familias de columnas (*wide-row*) con esquema fijo en CQL | Documentos JSON con acceso clave-valor | Documentos JSON jerárquicos (colecciones y subcolecciones) |
+| **Validación de esquema** | Validador `$jsonSchema` por colección con `validationLevel` y `validationAction` (MongoDB, s. f.) | Esquema fijo definido en CQL; no valida documentos flexibles | Validación por documento, opcional y orientada a la aplicación | Reglas de seguridad y validación básicas en la nube |
+| **Consultas y agregación** | *Aggregation pipeline* (`$match`, `$group`, `$lookup`, `$graphLookup`) e índices multiclave | CQL limitado a la clave de partición; sin uniones ni agregaciones complejas | N1QL (SQL para documentos) y vistas *map-reduce* | Consultas simples por colección; sin agregaciones del lado del servidor |
+| **Escalabilidad** | *Sharding* horizontal y réplicas | Escalamiento lineal, orientado a alta escritura distribuida | Clústeres con *sharding* y réplica | Escalado administrado por el proveedor |
+| **Rendimiento** | Buen rendimiento en lectura de documentos completos y escritura con índices | Muy alto en escritura masiva; lectura por clave de partición | Baja latencia por uso de memoria y disco | Latencia dependiente de la red y del plan contratado |
+| **Despliegue y costo** | *Community Edition* gratuita; ejecución local en `localhost:27017` | *Open source*, pero de operación y mantenimiento complejos | *Community Edition* gratuita; funciones empresariales de pago | Servicio en la nube; requiere conexión a internet y un plan |
+| **Herramientas y compatibilidad** | MongoDB Compass (con MONGOSH), driver oficial y plugin de MongoDB en Hackolade | `cqlsh` y herramientas de terceros | Consola web y SDK | Consola web y SDK de Firebase |
+| **Ajuste a AgriTech** | **Alto:** documentos polimórficos, fotos y clima embebidos y ejecución local | **Bajo:** obliga a modelar una tabla por consulta y no cubre los reportes | **Medio:** N1QL es útil, pero el ecosistema local es menos usado en el curso | **Bajo:** dependencia de la nube y limitado para análisis y trabajo local |
+
+---
+
+#### C. Justificación y Elección del SGBD No Relacional
+
+Tras comparar las alternativas frente a los requerimientos de **AgriTech**, el equipo seleccionó **MongoDB** como Sistema de Gestión de Base de Datos no relacional, sustentado en las siguientes razones técnicas:
+
+1. **Modelo documental para los datos de estructura variable (RF-02, RF-12):** cada visita a una parcela se guarda como un documento de `bitacora_campo` que reúne en una sola lectura el clima, las mediciones de campo (`lecturas`), las labores, la cosecha, la evaluación del siniestro y las fotos. Los campos pueden variar de un documento a otro (un riego, una cosecha o un siniestro tienen estructuras distintas) sin modificar el esquema.
+2. **Validación del esquema en la propia base de datos (RNF-02, RNF-08):** MongoDB permite declarar un validador `$jsonSchema` por colección con `validationLevel: "strict"` y `validationAction: "error"`, de modo que un documento inválido se rechaza aunque provenga de otra aplicación (MongoDB, s. f.). Es la misma estrategia aplicada en la sección 3.4.2.
+3. **Consultas de agregación para los reportes (RF-08, RF-14):** la *aggregation pipeline* (`$match`, `$group`, `$sort`, `$dateToString`, `$graphLookup`) resuelve las consultas de la sección 4.4.2 —siniestros por tipo y mes, registros con helada y parcelas más afectadas— sin unir tablas.
+4. **Rendimiento y escalabilidad documental:** los estudios comparativos de bases NoSQL confirman que MongoDB es una alternativa competitiva en el modelo de documentos y que la elección del motor depende del modelo de datos y de la carga de trabajo (Kausar et al., 2022; Carvalho et al., 2023). El crecimiento horizontal mediante *sharding* y réplicas cubre el requisito de escalabilidad (RNF-07).
+5. **Ecosistema local, gratuito y compatible con las herramientas del curso:** MongoDB *Community Edition* se instala en el equipo sin costo de licencia, se administra con **MongoDB Compass** (pestaña MONGOSH) y su estructura puede leerse por ingeniería inversa en **Hackolade** para el diagrama de documentos de la sección 4.2.2.
+
+---
+
+#### D. Evidencia de Instalación de MongoDB
+
+A continuación se presenta la evidencia de la instalación local de **MongoDB** y de la conexión de **MongoDB Compass** a la instancia `localhost:27017`:
+
+> *Espacio reservado para la captura de la instalación de MongoDB: versión de `mongod`, conexión de MongoDB Compass a `localhost:27017` y base `AgriTechNoSQL` con sus cuatro colecciones.*
+
+<!-- ![Evidencia de instalación de MongoDB](Capitulo_4_Implementacion_de_base_de_datos/evidencia_mongodb_instalacion.png) -->
 
 ## 4.2. Diagramas de datos
 
@@ -1507,6 +1557,46 @@ El código PlantUML del diagrama se encuentra en [`AgriTechDB_Fisico.puml`](Capi
 #### E. Evidencia de Implementación del Diagrama Físico
 
 ![Evidencia del Diagrama Físico en SQL Server](Capitulo_4_Implementacion_de_base_de_datos/evidencia_diagrama_fisico.png)
+
+### 4.2.2. Diagrama de documentos (Hackolade)
+
+La base no relacional **`AgriTechNoSQL`** (MongoDB) contiene las cuatro colecciones definidas en la sección 3.4.1. Cada colección agrupa documentos con subdocumentos y arreglos embebidos, y enlaza con SQL Server mediante los campos `id_sql`, `id_evento_sql` y `id_afectacion_sql`.
+
+#### A. Estructura de los documentos
+
+| Colección | Documento raíz | Campos principales | Subdocumentos y arreglos embebidos | Referencias |
+| :--- | :--- | :--- | :--- | :--- |
+| `historial_animal` | Un animal o un lote (`tipo_registro`) | `version_esquema`, `id_empresa`, `empresa`, `codigo`, `especie`, `raza`, `sexo`, `fecha_nacimiento`, `proposito`, `estado`, `corral_actual`, `ultima_actualizacion` | `genealogia`, `pesajes[]`, `resumen_peso`, `eventos_sanitarios[]`, `reproduccion[]`, `historial_ubicacion[]`, `lote` | `genealogia.padre` y `genealogia.madre` → `codigo` de otro documento de la colección; `id_sql` → `Animal` / `Lote_Animal` |
+| `bitacora_campo` | Una visita o registro de campo en una parcela | `version_esquema`, `id_empresa`, `empresa`, `parcela`, `ciclo`, `fecha`, `tipo_registro`, `registrado_por`, `observaciones`, `etiquetas[]` | `clima`, `lecturas[]`, `labores[]`, `cosecha`, `siniestro`, `fotos[]` | `parcela.id_sql` → `Parcela`; `ciclo.id_sql` → `Ciclo_Siembra`; `siniestro.id_evento_sql` / `id_afectacion_sql` → `Evento_Siniestro` / `Afectacion_Siniestro` |
+| `incidencias` | Una incidencia con su hilo de comentarios | `version_esquema`, `id_sql`, `id_empresa`, `empresa`, `codigo`, `tipo`, `prioridad`, `estado`, `descripcion`, `ubicacion`, `reportado_por`, `responsable`, `fecha_reporte`, `etiquetas[]`, `fecha_cierre`, `solucion`, `horas_resolucion` | `comentarios[]` (con `adjuntos[]`), `historial_estados[]` | `id_sql` → `Incidencia` |
+| `reportes_diarios` | El reporte de una empresa en un día | `version_esquema`, `id_empresa`, `empresa`, `fecha`, `nivel_riesgo`, `generado_en` | `indicadores`, `ventas` (`comprobantes[].productos[]`), `alertas[]` | `id_empresa` → `Empresa`; datos tomados de `Venta`, `Detalle_Venta` y `Alerta` |
+
+#### B. Relaciones entre colecciones y documentos
+
+- **Documentos embebidos (composición):** los pesajes, eventos sanitarios, reproducción y movimientos pertenecen a un documento de `historial_animal`; el clima, las lecturas, las labores, la cosecha, el siniestro y las fotos pertenecen a un documento de `bitacora_campo`; los comentarios y el historial de estados pertenecen a una incidencia; los indicadores, los comprobantes con sus productos y las alertas pertenecen a un reporte diario.
+- **Referencia entre documentos:** `historial_animal.genealogia.padre` y `genealogia.madre` guardan el `codigo` de otro documento de la misma colección; esa referencia permite recorrer la genealogía con `$graphLookup` y encontrar descendientes con el índice `IX_historial_ancestros`.
+- **Referencia extendida a la empresa:** los cuatro tipos de documento guardan `id_empresa` y el subdocumento `empresa: { id_empresa, nombre }` (el reporte diario agrega el `ruc`), sin necesidad de consultar otra colección.
+- **Enlace con SQL Server:** `id_sql`, `id_evento_sql` e `id_afectacion_sql` identifican la fila de `AgriTechDB` que originó el documento; los datos que solo existen en MongoDB (fotos, clima, comentarios) tienen `id_sql: null`.
+- **Índices:** los índices de la sección 3.4.3 (`UX_historial_empresa_codigo`, `IX_historial_enfermedad_fecha`, `IX_bitacora_parcela_fecha`, `IX_bitacora_siniestro_fecha`, `IX_bitacora_temp_min`, etc.) respaldan las consultas de la sección 4.4.2 sobre este diagrama.
+
+#### C. Ingeniería inversa en Hackolade
+
+El diagrama de documentos se obtiene directamente de la base con la opción de ingeniería inversa de **Hackolade**:
+
+1. Abrir Hackolade y crear un modelo para el motor **MongoDB**.
+2. Elegir la ingeniería inversa desde MongoDB (*Reverse-engineer from MongoDB*) e ingresar la cadena de conexión `mongodb://localhost:27017` y la base `AgriTechNoSQL`.
+3. Seleccionar las cuatro colecciones (`historial_animal`, `bitacora_campo`, `incidencias` y `reportes_diarios`) y generar el modelo: Hackolade lee los validadores y los documentos cargados y dibuja cada colección con sus campos, los subdocumentos y arreglos anidados y las referencias.
+4. Guardar el modelo y exportar el diagrama.
+
+El diagrama resultante conserva la estructura del código PlantUML de [`diagramas/AgriTechDB_Documentos.puml`](Capitulo_4_Implementacion_de_base_de_datos/diagramas/AgriTechDB_Documentos.puml):
+
+![Diagrama de documentos de AgriTechNoSQL](Capitulo_4_Implementacion_de_base_de_datos/AgriTechDB_Documentos.svg)
+
+#### D. Evidencia de Implementación del Diagrama de Documentos
+
+> *Espacio reservado para la captura de Hackolade con el modelo de documentos de `AgriTechNoSQL` (colecciones, campos y relaciones).*
+
+<!-- ![Evidencia de Hackolade](Capitulo_4_Implementacion_de_base_de_datos/evidencia_hackolade_mongodb.png) -->
 
 ## 4.3. Scripts de creación de la base de datos
 
@@ -1793,8 +1883,22 @@ Las consultas marcadas como *por desarrollar* tienen una plantilla comentada en 
 | **6** | **Control de Stock Actual y Alertas de Reposición** | RF-02 | `Insumo`, `Empresa`, `Categoria_Insumo`, `Kardex_Inventario` | Agregación condicional (`SUM(CASE ...)`) con `COALESCE(..., 0)`, de modo que un insumo sin movimientos aparece con stock 0 y en estado `REPONER STOCK`. |
 | **7** | **Trazabilidad y Costo de Insumos por Parcela y Ciclo** | RF-01, RF-02 | `Aplicacion_Insumo`, `Kardex_Inventario`, `Insumo`, `Ciclo_Siembra`, `Parcela`, `Especie_Cultivo` | Unión de varias tablas que calcula dosis aplicadas, costo total (`dosis_aplicada * costo_unitario`) y costo por hectárea sembrada. |
 | **8** | **Productividad Laboral y Cumplimiento de Planificación** | RF-08 | `Trabajador`, `Registro_Labor`, `Planificacion_Actividad` | Subconsultas agregadas unidas por `LEFT JOIN` para cruzar horas trabajadas con tareas programadas, completadas y vencidas. |
-| **9** | **Pérdidas por Siniestro por Cultivo y Temporada** | | `Evento_Siniestro`, `Tipo_Siniestro`, `Afectacion_Siniestro`, `Ciclo_Siembra`, `Especie_Cultivo` | Procedimiento de reporte con `HAVING`, subconsulta y `TRY…CATCH`. *Por desarrollar.* |
-| **10** | **Costo por Hectárea Recorriendo Parcelas** | | `Parcela`, `Ciclo_Siembra`, `Aplicacion_Insumo`, `Kardex_Inventario` | Procedimiento con cursor, `IF-ELSE` y `TRY…CATCH`. *Por desarrollar.* |
+| **9** | **Pérdidas por Siniestro por Cultivo y Temporada** | RF-12 | `Evento_Siniestro`, `Tipo_Siniestro`, `Afectacion_Siniestro`, `Ciclo_Siembra`, `Especie_Cultivo` | Procedimiento `dbo.sp_Reporte_Perdidas_Siniestro`: agrupa por temporada (`YEAR(fecha_inicio)`), cultivo y tipo de siniestro; `HAVING SUM(perdida_estimada) > (subconsulta AVG)`; `TRY…CATCH` y `THROW 52000–52002`. |
+| **10** | **Costo por Hectárea Recorriendo Parcelas** | RF-01, RF-02 | `Parcela`, `Ciclo_Siembra`, `Aplicacion_Insumo`, `Kardex_Inventario` | Procedimiento `dbo.sp_Costo_Hectarea_Parcelas`: cursor sobre `Parcela`, costo total y costo por hectárea por parcela; `IF…ELSE` con el umbral `@umbral_ha`; `TRY…CATCH` y `THROW 52010–52012`. |
+
+##### Detalle de las consultas nuevas
+
+**Consulta 9 — `dbo.sp_Reporte_Perdidas_Siniestro (@id_empresa, @fecha_inicio, @fecha_fin)`**
+
+- **Enunciado:** calcular la pérdida estimada por siniestros de cultivo, agrupada por temporada (año), cultivo y tipo de siniestro en un rango de fechas, mostrando solo los grupos cuya pérdida total supera la pérdida promedio por afectación de la empresa.
+- **Técnica:** `INNER JOIN` de `Afectacion_Siniestro` con `Evento_Siniestro`, `Tipo_Siniestro`, `Ciclo_Siembra` y `Especie_Cultivo`; `GROUP BY` por `YEAR(fecha_inicio)`, cultivo y tipo; `HAVING` con subconsulta `AVG(perdida_estimada)`; validaciones con `THROW 52000` (fechas nulas), `52001` (rango invertido) y `52002` (empresa inexistente).
+- **Ejecución:** `EXEC dbo.sp_Reporte_Perdidas_Siniestro @id_empresa = 1, @fecha_inicio = '2026-01-01', @fecha_fin = '2026-12-31';`
+
+**Consulta 10 — `dbo.sp_Costo_Hectarea_Parcelas (@id_empresa, @umbral_ha = 2500.00)`**
+
+- **Enunciado:** recorrer las parcelas de una empresa y calcular el costo total de los insumos aplicados y el costo por hectárea de cada una, clasificándolas según un umbral.
+- **Técnica:** cursor `LOCAL FAST_FORWARD` sobre `Parcela`; por cada parcela se suma `dosis_aplicada * costo_unitario` de `Aplicacion_Insumo` → `Kardex_Inventario` de todos sus ciclos; `IF…ELSE` la clasifica en `Sin costos registrados`, `Costo por hectárea normal` o `Costo por hectárea alto`; el resultado se acumula en una tabla variable y se devuelve ordenado; `TRY…CATCH` con cierre y `DEALLOCATE` del cursor; `THROW 52010–52012`.
+- **Ejecución:** `EXEC dbo.sp_Costo_Hectarea_Parcelas @id_empresa = 1;`
 
 ##### Evidencia de ejecución
 
@@ -1846,7 +1950,7 @@ Cada integrante mide al menos una de sus consultas con el volumen de datos de `0
 | Integrante | Consulta medida | Índice propuesto | Lecturas lógicas (antes → después) | Tiempo de CPU (antes → después) | Operador del plan (antes → después) |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | Alvaro | | | | | |
-| Mauricio | | | | | |
+| Mauricio | Consulta 6 – Control de stock actual y alertas de reposición | Índice no agrupado `IX_Kardex_Insumo_Tipo` sobre `dbo.Kardex_Inventario (id_insumo, tipo_movimiento) INCLUDE (cantidad)` | *(completar con la medición en SSMS)* | *(completar con la medición en SSMS)* | *(completar con la medición en SSMS)* |
 | Renzo | | | | | |
 | José | | | | | |
 
@@ -1890,9 +1994,56 @@ Cada integrante implementa tres consultas sobre la colección de su área.
 
 | N.º | Consulta | Técnica y lógica desarrollada |
 | :---: | :--- | :--- |
-| **4** | **Siniestros por tipo y mes con la pérdida total** | *Por desarrollar.* |
-| **5** | **Registros de bitácora con helada (temperatura bajo 0 °C) y fotos adjuntas** | *Por desarrollar.* |
-| **6** | **Las 5 parcelas más afectadas por siniestros** | *Por desarrollar.* |
+| **4** | **Siniestros por tipo y mes con la pérdida total** | `$match` de los documentos con `siniestro` → `$group` por `siniestro.tipo` y mes (`$dateToString` con zona horaria `America/Lima`) → `$sum` de `siniestro.perdida_estimada` → `$sort` por mes y pérdida. |
+| **5** | **Registros de bitácora con helada (temperatura bajo 0 °C) y fotos adjuntas** | `find` con `clima.temp_min_c < 0` y `fotos.0` existente; proyecta parcela, tipo de registro, temperatura mínima, fotos y observaciones, ordenado por fecha. |
+| **6** | **Las 5 parcelas más afectadas por siniestros** | `$match` de los documentos con `siniestro` → `$group` por `{id_empresa, parcela.nombre}` (el nombre de parcela se repite entre empresas) → conteo, `$sum` de la pérdida, `$avg` del daño y hectáreas → `$addFields` de la pérdida por hectárea → `$sort` descendente → `$limit 5`. |
+
+Código `mongosh` de las tres consultas:
+
+```js
+// Consulta 4. Siniestros por tipo y mes con la pérdida total
+db.bitacora_campo.aggregate([
+  { $match: { siniestro: { $exists: true } } },
+  { $group: {
+      _id: {
+        tipo: "$siniestro.tipo",
+        mes: { $dateToString: { format: "%Y-%m", date: "$fecha", timezone: "America/Lima" } }
+      },
+      siniestros: { $sum: 1 },
+      perdida_total: { $sum: "$siniestro.perdida_estimada" }
+  } },
+  { $sort: { "_id.mes": 1, perdida_total: -1 } },
+  { $project: { _id: 0, tipo: "$_id.tipo", mes: "$_id.mes", siniestros: 1, perdida_total: 1 } }
+])
+
+// Consulta 5. Registros de bitácora con helada (< 0 °C) y fotos adjuntas
+db.bitacora_campo.find(
+  { "clima.temp_min_c": { $lt: 0 }, "fotos.0": { $exists: true } },
+  { _id: 0, fecha: 1, "parcela.nombre": 1, tipo_registro: 1,
+    "clima.temp_min_c": 1, fotos: 1, observaciones: 1 }
+).sort({ fecha: 1 })
+
+// Consulta 6. Las 5 parcelas más afectadas por siniestros
+db.bitacora_campo.aggregate([
+  { $match: { siniestro: { $exists: true } } },
+  { $group: {
+      _id: { id_empresa: "$id_empresa", parcela: "$parcela.nombre" },
+      siniestros: { $sum: 1 },
+      perdida_total: { $sum: "$siniestro.perdida_estimada" },
+      dano_promedio: { $avg: "$siniestro.porcentaje_dano" },
+      hectareas: { $first: "$parcela.hectareas" }
+  } },
+  { $addFields: {
+      perdida_por_hectarea: { $round: [ { $divide: [ "$perdida_total", "$hectareas" ] }, 2 ] }
+  } },
+  { $sort: { perdida_total: -1 } },
+  { $limit: 5 },
+  { $project: { _id: 0, id_empresa: "$_id.id_empresa", parcela: "$_id.parcela",
+                hectareas: { $round: ["$hectareas", 2] }, siniestros: 1,
+                dano_promedio: { $round: ["$dano_promedio", 2] },
+                perdida_total: 1, perdida_por_hectarea: 1 } }
+])
+```
 
 ##### Evidencia de ejecución
 
@@ -1925,5 +2076,10 @@ Cada integrante implementa tres consultas sobre la colección de su área.
 
 # Bibliografía
 
-- Adewusi, A. O., Chiekezie, N. R., & Eyo-Udo, N. L. (2023). Blockchain technology in agriculture: Enhancing supply chain transparency and traceability. Finance & Accounting Research Journal. https://doi.org/10.51594/FARJ.V5I12.1514
-- Coronel, C., & Morris, S. (2023). *Database Systems: Design, Implementation, & Management* (14.ª ed.). Cengage Learning.
+<!-- Formato APA 7: referencias en orden alfabético y con sangría francesa (0,5") aplicada en el documento de Word final. -->
+
+- Adewusi, A. O., Chiekezie, N. R., & Eyo-Udo, N. L. (2023). Blockchain technology in agriculture: Enhancing supply chain transparency and traceability. *Finance & Accounting Research Journal, 5*(12), 479–501. https://doi.org/10.51594/farj.v5i12.1514
+- Carvalho, I., Sá, F., & Bernardino, J. (2023). Performance evaluation of NoSQL document databases: Couchbase, CouchDB, and MongoDB. *Algorithms, 16*(2), 78. https://doi.org/10.3390/a16020078
+- Coronel, C., & Morris, S. (2023). *Database systems: Design, implementation, & management* (14.ª ed.). Cengage Learning.
+- Kausar, M. A., Nasar, M., & Soosaimanickam, A. (2022). A study of performance and comparison of NoSQL databases: MongoDB, Cassandra, and Redis using YCSB. *Indian Journal of Science and Technology, 15*(31), 1532–1540. https://doi.org/10.17485/ijst/v15i31.1352
+- MongoDB. (s. f.). *Schema validation*. Recuperado el 14 de diciembre de 2026, de https://www.mongodb.com/docs/manual/core/schema-validation/
