@@ -7,7 +7,9 @@
 --   Consulta 1. Árbol genealógico y detección de consanguinidad (RF-04, RF-05)
 --   Consulta 2. Evolución de ganancia de peso (RF-03)
 --   Consulta 3. Eficiencia reproductiva y natalidad (RF-04)
---   Plantillas de las consultas nuevas y de la medición de rendimiento
+--   Consulta 4. Mortalidad por lote y etapa (RF-03)
+--   Consulta 5. Ranking de reproductores por natalidad (RF-04)
+--   Plantilla de la medición de rendimiento
 -- PRERREQUISITO: scripts 01, 02 y 03 ejecutados
 -- =============================================================================
 
@@ -122,14 +124,16 @@ ORDER BY em.fecha_empadre DESC;
 GO
 
 -- =============================================================================
--- CONSULTAS NUEVAS (a completar por el integrante)
+-- PROCEDIMIENTOS
 -- Rango de códigos de error de este archivo: 51000 - 51099
 -- =============================================================================
 
-/* -----------------------------------------------------------------------------
--- Consulta 4 (nueva): Mortalidad por lote y etapa
--- Plantilla: procedimiento de reporte con HAVING, subconsulta y TRY...CATCH
--- Datos útiles: Movimiento_Lote (tipo_movimiento = 'Muerte'), Lote_Animal
+-- -----------------------------------------------------------------------------
+-- Consulta 4: Mortalidad por lote y etapa
+-- Procedimiento de reporte: suma las muertes de cada lote en un rango de fechas
+-- y calcula su tasa de mortalidad (muertes / cantidad inicial). El HAVING con
+-- subconsulta deja solo los lotes cuya tasa es igual o mayor que la tasa general
+-- de la empresa (muertes de todos sus lotes / cantidad inicial de todos).
 -- -----------------------------------------------------------------------------
 CREATE OR ALTER PROCEDURE dbo.sp_Reporte_Mortalidad_Lote
     @id_empresa   INT,
@@ -138,67 +142,175 @@ CREATE OR ALTER PROCEDURE dbo.sp_Reporte_Mortalidad_Lote
 AS
 BEGIN
     SET NOCOUNT ON;
+
     BEGIN TRY
+        IF @fecha_inicio IS NULL OR @fecha_fin IS NULL
+            THROW 51000, 'Debe indicar la fecha de inicio y la fecha de fin.', 1;
+
         IF @fecha_inicio > @fecha_fin
-            THROW 51000, 'La fecha de inicio no puede ser mayor que la fecha de fin.', 1;
+            THROW 51001, 'La fecha de inicio no puede ser mayor que la fecha de fin.', 1;
 
         IF NOT EXISTS (SELECT 1 FROM dbo.Empresa WHERE id_empresa = @id_empresa)
-            THROW 51001, 'La empresa indicada no existe.', 1;
+            THROW 51002, 'La empresa indicada no existe.', 1;
 
-        -- SELECT ...
-        -- FROM ...
-        -- WHERE ... (filtro por empresa y fechas)
-        -- GROUP BY ...
-        -- HAVING ... (por ejemplo, mortalidad mayor que el promedio, calculado con una subconsulta)
+        SELECT l.codigo_lote,
+               l.etapa,
+               r.nombre_raza       AS raza,
+               l.cantidad_inicial,
+               SUM(m.cantidad)     AS total_muertes,
+               SUM(CASE WHEN m.id_afectacion IS NOT NULL THEN m.cantidad ELSE 0 END) AS muertes_por_siniestro,
+               CAST(100.0 * SUM(m.cantidad) / l.cantidad_inicial AS DECIMAL(5,2))    AS tasa_mortalidad_pct
+        FROM dbo.Lote_Animal l
+        INNER JOIN dbo.Movimiento_Lote m ON m.id_lote_animal = l.id_lote_animal
+        INNER JOIN dbo.Raza r            ON r.id_raza = l.id_raza
+        WHERE l.id_empresa = @id_empresa
+          AND m.tipo_movimiento = 'Muerte'
+          AND m.fecha_movimiento BETWEEN @fecha_inicio AND @fecha_fin
+        GROUP BY l.id_lote_animal, l.codigo_lote, l.etapa, r.nombre_raza, l.cantidad_inicial
+        HAVING 100.0 * SUM(m.cantidad) / l.cantidad_inicial >= (
+                   -- Tasa general: incluye los lotes sin muertes que existían en el periodo
+                   SELECT 100.0 * SUM(ISNULL(m2.muertes, 0)) / SUM(l2.cantidad_inicial)
+                   FROM dbo.Lote_Animal l2
+                   LEFT JOIN (
+                       SELECT id_lote_animal, SUM(cantidad) AS muertes
+                       FROM dbo.Movimiento_Lote
+                       WHERE tipo_movimiento = 'Muerte'
+                         AND fecha_movimiento BETWEEN @fecha_inicio AND @fecha_fin
+                       GROUP BY id_lote_animal
+                   ) m2 ON m2.id_lote_animal = l2.id_lote_animal
+                   WHERE l2.id_empresa = @id_empresa
+                     AND l2.fecha_creacion <= @fecha_fin
+                     AND (l2.fecha_cierre IS NULL OR l2.fecha_cierre >= @fecha_inicio)
+               )
+        ORDER BY tasa_mortalidad_pct DESC;
     END TRY
     BEGIN CATCH
         THROW;
     END CATCH;
 END;
 GO
--- EXEC dbo.sp_Reporte_Mortalidad_Lote @id_empresa = 1, @fecha_inicio = '2026-01-01', @fecha_fin = '2026-12-31';
------------------------------------------------------------------------------ */
 
-/* -----------------------------------------------------------------------------
--- Consulta 5 (nueva): Ranking de reproductores por natalidad
--- Plantilla: procedimiento con CURSOR, IF-ELSE y TRY...CATCH
--- Datos útiles: Empadre, Parto, Animal
+EXEC dbo.sp_Reporte_Mortalidad_Lote @id_empresa = 1, @fecha_inicio = '2026-01-01', @fecha_fin = '2026-12-31';
+GO
+-- Prueba del manejo de errores (devuelve el error 51001):
+-- EXEC dbo.sp_Reporte_Mortalidad_Lote @id_empresa = 1, @fecha_inicio = '2026-12-31', @fecha_fin = '2026-01-01';
+
+-- -----------------------------------------------------------------------------
+-- Consulta 5: Ranking de reproductores por natalidad
+-- Procedimiento con CURSOR: recorre los machos de la empresa que tienen empadres
+-- y calcula para cada uno:
+--   Natalidad     = partos / empadres concluidos (con parto o fallidos)
+--   Supervivencia = crías nacidas vivas / total de crías nacidas
+-- Los empadres en gestación no cuentan como fracaso. Con IF...ELSE clasifica al
+-- reproductor y al final lo ordena dentro de su especie.
 -- -----------------------------------------------------------------------------
 CREATE OR ALTER PROCEDURE dbo.sp_Ranking_Reproductores
     @id_empresa INT
 AS
 BEGIN
     SET NOCOUNT ON;
-    DECLARE @id_animal INT, @codigo VARCHAR(50);
 
-    DECLARE cur CURSOR LOCAL FAST_FORWARD FOR
-        SELECT id_animal, codigo_arete
-        FROM dbo.Animal
-        WHERE id_empresa = @id_empresa AND sexo = 'M';
+    DECLARE @id_animal     INT,
+            @codigo        VARCHAR(50),
+            @especie       VARCHAR(100),
+            @empadres      INT,
+            @concluidos    INT,
+            @partos        INT,
+            @vivas         INT,
+            @muertas       INT,
+            @natalidad     DECIMAL(5,2),
+            @supervivencia DECIMAL(5,2),
+            @clasificacion VARCHAR(30);
+
+    DECLARE @resultado TABLE (
+        reproductor       VARCHAR(50),
+        especie           VARCHAR(100),
+        empadres          INT,
+        concluidos        INT,
+        partos            INT,
+        crias_vivas       INT,
+        crias_muertas     INT,
+        natalidad_pct     DECIMAL(5,2),
+        supervivencia_pct DECIMAL(5,2),
+        clasificacion     VARCHAR(30)
+    );
+
+    DECLARE cur_reproductores CURSOR LOCAL FAST_FORWARD FOR
+        SELECT a.id_animal, a.codigo_arete, ea.nombre_especie
+        FROM dbo.Animal a
+        INNER JOIN dbo.Raza r            ON r.id_raza = a.id_raza
+        INNER JOIN dbo.Especie_Animal ea ON ea.id_especie_animal = r.id_especie_animal
+        WHERE a.id_empresa = @id_empresa
+          AND a.sexo = 'M'
+          AND EXISTS (SELECT 1 FROM dbo.Empadre em WHERE em.id_padre = a.id_animal);
 
     BEGIN TRY
-        OPEN cur;
-        FETCH NEXT FROM cur INTO @id_animal, @codigo;
+        IF NOT EXISTS (SELECT 1 FROM dbo.Empresa WHERE id_empresa = @id_empresa)
+            THROW 51010, 'La empresa indicada no existe.', 1;
+
+        OPEN cur_reproductores;
+        FETCH NEXT FROM cur_reproductores INTO @id_animal, @codigo, @especie;
+
+        IF @@FETCH_STATUS <> 0
+            THROW 51011, 'La empresa no tiene reproductores con empadres registrados.', 1;
+
         WHILE @@FETCH_STATUS = 0
         BEGIN
-            -- Calcular indicadores del reproductor
-            -- IF ... clasificar (por ejemplo, 'Alto', 'Medio', 'Bajo')
-            -- ELSE IF ...
-            -- ELSE ...
-            FETCH NEXT FROM cur INTO @id_animal, @codigo;
+            SELECT @empadres   = COUNT(*),
+                   @partos     = COUNT(p.id_parto),
+                   @concluidos = SUM(CASE WHEN p.id_parto IS NOT NULL OR em.estado_gestacion = 'Fallida' THEN 1 ELSE 0 END),
+                   @vivas      = SUM(ISNULL(p.crias_vivas, 0)),
+                   @muertas    = SUM(ISNULL(p.crias_muertas, 0))
+            FROM dbo.Empadre em
+            LEFT JOIN dbo.Parto p ON p.id_empadre = em.id_empadre
+            WHERE em.id_padre = @id_animal;
+
+            -- NULLIF evita la división entre cero: sin datos, el indicador queda en NULL
+            SET @natalidad     = 100.0 * @partos / NULLIF(@concluidos, 0);
+            SET @supervivencia = 100.0 * @vivas  / NULLIF(@vivas + @muertas, 0);
+
+            IF @concluidos = 0
+                SET @clasificacion = 'Sin resultados aún';
+            ELSE IF @natalidad >= 80 AND @supervivencia >= 90
+                SET @clasificacion = 'Alto';
+            ELSE IF @natalidad >= 60 AND @supervivencia >= 75
+                SET @clasificacion = 'Medio';
+            ELSE
+                SET @clasificacion = 'Bajo';
+
+            INSERT INTO @resultado
+            VALUES (@codigo, @especie, @empadres, @concluidos, @partos, @vivas, @muertas,
+                    @natalidad, @supervivencia, @clasificacion);
+
+            FETCH NEXT FROM cur_reproductores INTO @id_animal, @codigo, @especie;
         END;
-        CLOSE cur;
-        DEALLOCATE cur;
+
+        CLOSE cur_reproductores;
+        DEALLOCATE cur_reproductores;
+
+        -- El puesto se calcula por especie: una vaca y un cuy no se comparan entre sí
+        SELECT CASE WHEN concluidos > 0
+                    THEN RANK() OVER (PARTITION BY especie
+                                      ORDER BY natalidad_pct DESC, supervivencia_pct DESC, crias_vivas DESC)
+               END AS puesto,
+               reproductor, especie, empadres, concluidos, partos, crias_vivas, crias_muertas,
+               natalidad_pct, supervivencia_pct, clasificacion
+        FROM @resultado
+        ORDER BY especie, natalidad_pct DESC, supervivencia_pct DESC, crias_vivas DESC;
     END TRY
     BEGIN CATCH
-        IF CURSOR_STATUS('local', 'cur') >= 0 CLOSE cur;
-        IF CURSOR_STATUS('local', 'cur') >= -1 DEALLOCATE cur;
+        IF CURSOR_STATUS('local', 'cur_reproductores') >= 0  CLOSE cur_reproductores;
+        IF CURSOR_STATUS('local', 'cur_reproductores') >= -1 DEALLOCATE cur_reproductores;
         THROW;
     END CATCH;
 END;
 GO
------------------------------------------------------------------------------ */
 
+EXEC dbo.sp_Ranking_Reproductores @id_empresa = 1;
+EXEC dbo.sp_Ranking_Reproductores @id_empresa = 2;
+GO
+-- Prueba del manejo de errores (devuelve el error 51010):
+-- EXEC dbo.sp_Ranking_Reproductores @id_empresa = 99;
 
 -- =============================================================================
 -- MEDICIÓN Y OPTIMIZACIÓN (plantilla)
