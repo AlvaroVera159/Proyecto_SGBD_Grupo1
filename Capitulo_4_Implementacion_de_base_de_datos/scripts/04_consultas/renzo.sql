@@ -177,10 +177,11 @@ GO
 
 -- =============================================================================
 -- MEDICIÓN Y OPTIMIZACIÓN (plantilla)
--- 1. Ejecutar antes 05_carga_masiva_rendimiento.sql para tener volumen de datos.
+-- 1. Ejecutar antes 05_carga_masiva.sql, que crea la base AgriTechDB_Masiva.
 -- 2. Activar el plan de ejecución real en SSMS (Ctrl + M).
 -- =============================================================================
 /*
+USE AgriTechDB_Masiva;
 SET STATISTICS IO, TIME ON;
 
 -- (a) ANTES: ejecutar la consulta elegida y anotar lecturas lógicas, tiempo de CPU
@@ -193,4 +194,20 @@ SET STATISTICS IO, TIME ON;
 -- (c) DESPUÉS: volver a ejecutar la misma consulta y comparar.
 
 SET STATISTICS IO, TIME OFF;
+*/
+
+-- =============================================================================
+-- COMPARATIVA SQL SERVER VS MONGODB (sección 4.4.3)
+-- Incidencias no cerradas por prioridad
+-- 1. Ejecutar antes 05_carga_masiva.sql, que crea la base AgriTechDB_Masiva.
+-- 2. Seleccionar solo lo que está entre los símbolos de comentario y ejecutarlo
+--    6 veces. Descartar la primera y anotar la mediana del tiempo transcurrido.
+-- =============================================================================
+/*
+USE AgriTechDB_Masiva;
+SET STATISTICS TIME ON;
+
+-- Escribir aquí la misma consulta que en MongoDB (tablas: dbo.Incidencia)
+
+SET STATISTICS TIME OFF;
 */

@@ -158,9 +158,10 @@ BEGIN
 END;
 GO
 
--- Ejemplo de ejecución (empresa 1: devuelve el siniestro por plaga que supera
--- el promedio; empresa 3: devuelve la helada que destruyó el cultivo de papa):
--- EXEC dbo.sp_Reporte_Perdidas_Siniestro @id_empresa = 1, @fecha_inicio = '2026-01-01', @fecha_fin = '2026-12-31';
+-- Empresa 1: devuelve el siniestro por plaga que supera el promedio
+EXEC dbo.sp_Reporte_Perdidas_Siniestro @id_empresa = 1, @fecha_inicio = '2026-01-01', @fecha_fin = '2026-12-31';
+GO
+-- Otro ejemplo (empresa 3: devuelve la helada que destruyó el cultivo de papa):
 -- EXEC dbo.sp_Reporte_Perdidas_Siniestro @id_empresa = 3, @fecha_inicio = '2026-01-01', @fecha_fin = '2026-12-31';
 
 -- Nota: la empresa 2 no devuelve filas porque su única afectación (sequía, evento 1)
@@ -261,13 +262,15 @@ BEGIN
 END;
 GO
 
--- Ejemplos de ejecución:
--- EXEC dbo.sp_Costo_Hectarea_Parcelas @id_empresa = 1;                      -- umbral por defecto (S/ 2500/ha)
+-- Empresa 1, con el umbral por defecto (S/ 2500/ha)
+EXEC dbo.sp_Costo_Hectarea_Parcelas @id_empresa = 1;
+GO
+-- Otro ejemplo:
 -- EXEC dbo.sp_Costo_Hectarea_Parcelas @id_empresa = 3, @umbral_ha = 2000;   -- umbral personalizado
 
 -- =============================================================================
 -- MEDICIÓN Y OPTIMIZACIÓN (Consulta 6 · Control de stock actual)
--- 1. Ejecutar antes 05_carga_masiva_rendimiento.sql para tener volumen de datos.
+-- 1. Ejecutar antes 05_carga_masiva.sql, que crea la base AgriTechDB_Masiva.
 -- 2. Activar el plan de ejecución real en SSMS (Ctrl + M).
 -- 3. Ejecutar la consulta 6 con SET STATISTICS IO, TIME ON y anotar las lecturas
 --    lógicas, el tiempo de CPU, el tiempo transcurrido y si el plan usa
@@ -278,6 +281,7 @@ GO
 --    el índice no cubre la consulta), se registra tal cual y se explica el motivo.
 -- =============================================================================
 /*
+USE AgriTechDB_Masiva;
 SET STATISTICS IO, TIME ON;
 
 -- (a) ANTES: ejecutar la consulta 6 de este archivo y anotar las métricas.
@@ -293,5 +297,33 @@ CREATE NONCLUSTERED INDEX IX_Kardex_Insumo_Tipo
 
 SET STATISTICS IO, TIME OFF;
 
--- Para regresar a los datos de prueba, volver a ejecutar los scripts 01, 02 y 03.
+-- AgriTechDB conserva los datos de prueba; no hace falta volver a cargarlos.
+*/
+
+-- =============================================================================
+-- COMPARATIVA SQL SERVER VS MONGODB (sección 4.4.3)
+-- Pérdida total por tipo de siniestro en parcelas
+-- 1. Ejecutar antes 05_carga_masiva.sql, que crea la base AgriTechDB_Masiva.
+-- 2. Seleccionar solo lo que está entre los símbolos de comentario y ejecutarlo
+--    6 veces. Descartar la primera y anotar la mediana del tiempo transcurrido.
+-- =============================================================================
+/*
+USE AgriTechDB_Masiva;
+SET STATISTICS TIME ON;
+
+-- Solo afectaciones de parcelas o ciclos de siembra: la bitácora de campo
+-- no registra las de lotes de animales.
+SELECT t.nombre_siniestro                          AS tipo,
+       COUNT(*)                                    AS siniestros,
+       SUM(a.perdida_estimada)                     AS perdida_total,
+       CAST(AVG(a.porcentaje_dano) AS DECIMAL(5,1)) AS dano_promedio
+FROM dbo.Afectacion_Siniestro a
+INNER JOIN dbo.Evento_Siniestro e ON e.id_evento_siniestro = a.id_evento_siniestro
+INNER JOIN dbo.Tipo_Siniestro t   ON t.id_tipo_siniestro = e.id_tipo_siniestro
+WHERE a.id_parcela IS NOT NULL
+   OR a.id_ciclo_siembra IS NOT NULL
+GROUP BY t.nombre_siniestro
+ORDER BY perdida_total DESC;
+
+SET STATISTICS TIME OFF;
 */

@@ -314,10 +314,11 @@ GO
 
 -- =============================================================================
 -- MEDICIÓN Y OPTIMIZACIÓN (plantilla)
--- 1. Ejecutar antes 05_carga_masiva_rendimiento.sql para tener volumen de datos.
+-- 1. Ejecutar antes 05_carga_masiva.sql, que crea la base AgriTechDB_Masiva.
 -- 2. Activar el plan de ejecución real en SSMS (Ctrl + M).
 -- =============================================================================
 /*
+USE AgriTechDB_Masiva;
 SET STATISTICS IO, TIME ON;
 
 -- (a) ANTES: ejecutar la consulta elegida y anotar lecturas lógicas, tiempo de CPU
@@ -330,4 +331,49 @@ SET STATISTICS IO, TIME ON;
 -- (c) DESPUÉS: volver a ejecutar la misma consulta y comparar.
 
 SET STATISTICS IO, TIME OFF;
+*/
+
+-- =============================================================================
+-- COMPARATIVA SQL SERVER VS MONGODB (sección 4.4.3)
+-- Ganancia de peso promedio por raza (animales y lotes con más de un pesaje)
+-- 1. Ejecutar antes 05_carga_masiva.sql, que crea la base AgriTechDB_Masiva.
+-- 2. Seleccionar solo lo que está entre los símbolos de comentario y ejecutarlo
+--    6 veces. Descartar la primera y anotar la mediana del tiempo transcurrido.
+-- =============================================================================
+/*
+USE AgriTechDB_Masiva;
+SET STATISTICS TIME ON;
+
+-- La última fila de cada animal o lote (sin pesaje siguiente) tiene el primer
+-- peso y el último, por lo que basta leer Control_Peso una sola vez.
+WITH Pesajes AS (
+    SELECT id_animal, id_lote_animal, fecha_pesaje, peso_registrado,
+           FIRST_VALUE(peso_registrado) OVER (PARTITION BY id_animal, id_lote_animal ORDER BY fecha_pesaje
+                                              ROWS UNBOUNDED PRECEDING) AS primer_peso,
+           FIRST_VALUE(fecha_pesaje)    OVER (PARTITION BY id_animal, id_lote_animal ORDER BY fecha_pesaje
+                                              ROWS UNBOUNDED PRECEDING) AS primera_fecha,
+           LEAD(fecha_pesaje)           OVER (PARTITION BY id_animal, id_lote_animal ORDER BY fecha_pesaje) AS siguiente
+    FROM dbo.Control_Peso
+), Ganancia AS (
+    SELECT id_animal, id_lote_animal,
+           CAST(peso_registrado - primer_peso AS FLOAT)
+               / DATEDIFF(DAY, primera_fecha, fecha_pesaje) * 1000 AS g_dia
+    FROM Pesajes
+    WHERE siguiente IS NULL
+      AND fecha_pesaje > primera_fecha
+)
+SELECT e.nombre_especie                               AS especie,
+       r.nombre_raza                                  AS raza,
+       COUNT(*)                                       AS registros,
+       CAST(AVG(g.g_dia) AS DECIMAL(10,1))            AS promedio_g_dia,
+       CAST(MAX(g.g_dia) AS DECIMAL(10,1))            AS mejor_g_dia
+FROM Ganancia g
+LEFT JOIN dbo.Animal a      ON a.id_animal = g.id_animal
+LEFT JOIN dbo.Lote_Animal l ON l.id_lote_animal = g.id_lote_animal
+INNER JOIN dbo.Raza r           ON r.id_raza = COALESCE(a.id_raza, l.id_raza)
+INNER JOIN dbo.Especie_Animal e ON e.id_especie_animal = r.id_especie_animal
+GROUP BY e.nombre_especie, r.nombre_raza
+ORDER BY promedio_g_dia DESC;
+
+SET STATISTICS TIME OFF;
 */
