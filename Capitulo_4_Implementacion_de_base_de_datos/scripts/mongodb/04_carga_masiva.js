@@ -3,7 +3,7 @@
 // MOTOR:    MongoDB (mongosh)
 // ARCHIVO:  mongodb/04_carga_masiva.js
 // DESCRIPCIÓN: Carga masiva para la comparativa SQL Server vs MongoDB.
-//   Es el equivalente de 05_carga_masiva.sql en SQL Server.
+//   Es el equivalente de sqlserver/05_carga_masiva.sql en SQL Server.
 //   Multiplica por 1000 los documentos de AgriTechNoSQL y los guarda en otra
 //   base, AgriTechNoSQL_Masiva, sin modificar la original:
 //     historial_animal 19 000 · bitacora_campo 22 000

@@ -147,7 +147,7 @@ GO
 
 -- =============================================================================
 -- MEDICIÓN Y OPTIMIZACIÓN (plantilla)
--- 1. Ejecutar antes 05_carga_masiva.sql, que crea la base AgriTechDB_Masiva.
+-- 1. Ejecutar antes sqlserver/05_carga_masiva.sql, que crea la base AgriTechDB_Masiva.
 -- 2. Activar el plan de ejecución real en SSMS (Ctrl + M).
 -- =============================================================================
 /*
@@ -169,7 +169,7 @@ SET STATISTICS IO, TIME OFF;
 -- =============================================================================
 -- COMPARATIVA SQL SERVER VS MONGODB (sección 4.4.3)
 -- Ventas pagadas por tipo de producto
--- 1. Ejecutar antes 05_carga_masiva.sql, que crea la base AgriTechDB_Masiva.
+-- 1. Ejecutar antes sqlserver/05_carga_masiva.sql, que crea la base AgriTechDB_Masiva.
 -- 2. Seleccionar solo lo que está entre los símbolos de comentario y ejecutarlo
 --    6 veces. Descartar la primera y anotar la mediana del tiempo transcurrido.
 -- =============================================================================

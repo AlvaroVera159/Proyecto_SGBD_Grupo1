@@ -50,7 +50,7 @@ Además de sus tareas propias, **todos** hacen el [bloque común](#bloque-común
 |---|---|
 | **4.3.1 Capturas de ejecución** | Capturas legibles en SSMS de la ejecución de `01_creacion_esquema_agritech.sql`, `02_triggers_procedimientos.sql` y `03_carga_datos_agritech.sql` (incluido el reporte diario que devuelve al final), y de la instancia en 4.1.1. **Debe verse el nombre del equipo/servidor** y la base `AgriTechDB` (la rúbrica lo pide). Conectarse a `localhost` |
 | **3.3.1 Diagrama lógico** | Generar la imagen desde `Capitulo_3_Diseno_de_Base_de_Datos/diagramas/AgriTechDB_Logico.puml` (extensión PlantUML de VS Code) y guardarla como `image-2.png` en la raíz, que es la imagen que usa el informe |
-| **4.2.1 Diagrama físico** | Diagrama en **ERD Editor** (VS Code). Se puede importar el DDL del script 01 en lugar de dibujar las tablas a mano. Debe ser consistente con el diagrama lógico (mismas tablas y nombres). Como referencia está `Capitulo_4_Implementacion_de_base_de_datos/diagramas/AgriTechDB_Fisico.puml`. Reemplazar `AgriTechDB_ERD_Fisico.svg` con el diagrama nuevo |
+| **4.2.1 Diagrama físico** | Diagrama en **ERD Editor** (VS Code). Se puede importar el DDL del script 01 en lugar de dibujar las tablas a mano. Debe ser consistente con el diagrama lógico (mismas tablas y nombres). Como referencia está `Capitulo_4_Implementacion_de_base_de_datos/diagramas/AgriTechDB_Fisico.puml`. Reemplazar `imagenes/AgriTechDB_ERD_Fisico.svg` con el diagrama nuevo |
 | **Conclusiones y recomendaciones** | Conclusiones del proyecto completo y recomendaciones de mejora. Se escriben al final, cuando las demás partes estén terminadas |
 
 > Renzo expuso el capítulo II: debe **revisar los cambios de José en 2.1.2 y 2.1.3** por si le preguntan.
@@ -75,9 +75,9 @@ La nota del trabajo final es **individual**. Cada integrante debe tener su propi
 | Tarea | Qué entregar |
 |---|---|
 | **5 consultas SQL** | Sobre su área (ver [Consultas SQL](#consultas-sql)). Entre ellas: **1 procedimiento de reporte** con HAVING, subconsultas y manejo de errores (`TRY…CATCH` + `THROW`), y **1 procedimiento con cursor**, IF-ELSE y manejo de errores. Se escriben en `scripts/04_consultas/<nombre>.sql`, que ya contiene sus consultas base y plantillas comentadas. Se documentan en su subsección de 4.4.1 |
-| **Medición y optimización** | Sobre **1** de sus consultas SQL, después de ejecutar `scripts/05_carga_masiva.sql` (crea `AgriTechDB_Masiva` con más volumen de datos): ejecutar con `SET STATISTICS IO, TIME ON` y el plan de ejecución real (Ctrl + M en SSMS), proponer un **índice**, volver a medir y comparar el **antes y después** (lecturas lógicas, tiempo, *scan* vs *seek*). Llenar su fila en la tabla de 4.4.1 E, adjuntar las capturas del plan de ejecución y de las estadísticas (antes y después) e interpretar el resultado |
-| **3 consultas NoSQL** | Sobre la colección de su área (ver [Colecciones NoSQL](#colecciones-nosql)). Se escriben en `scripts/04_consultas/<nombre>.js` y sus capturas van en 4.4.2 |
-| **Comparativa SQL Server vs MongoDB** | Ejecutar **1** consulta, la asignada en la tabla de 4.4.3 en ambos motores, con los datos de `scripts/05_carga_masiva.sql` y `scripts/mongodb/04_carga_masiva.js`. Escribirla al final de su `.sql` y de su `.js` en `scripts/04_consultas/`, llenar su fila de resultados, adjuntar las capturas de SSMS y de Compass, y escribir una conclusión |
+| **Medición y optimización** | Sobre **1** de sus consultas SQL, después de ejecutar `scripts/sqlserver/05_carga_masiva.sql` (crea `AgriTechDB_Masiva` con más volumen de datos): ejecutar con `SET STATISTICS IO, TIME ON` y el plan de ejecución real (Ctrl + M en SSMS), proponer un **índice**, volver a medir y comparar el **antes y después** (lecturas lógicas, tiempo, *scan* vs *seek*). Llenar su fila en la tabla de 4.4.1 E, adjuntar las capturas del plan de ejecución y de las estadísticas (antes y después) e interpretar el resultado |
+| **3 consultas NoSQL** | Sobre la colección de su área (ver [Colecciones NoSQL](#colecciones-nosql)). Se escriben en `scripts/04_consultas/<nombre>.js` y sus capturas van en 4.4.2 (los archivos se guardan en `Capitulo_4_Implementacion_de_base_de_datos/imagenes/`) |
+| **Comparativa SQL Server vs MongoDB** | Ejecutar **1** consulta, la asignada en la tabla de 4.4.3 en ambos motores, con los datos de `scripts/sqlserver/05_carga_masiva.sql` y `scripts/mongodb/04_carga_masiva.js`. Escribirla al final de su `.sql` y de su `.js` en `scripts/04_consultas/`, llenar su fila de resultados, adjuntar las capturas de SSMS y de Compass, y escribir una conclusión |
 | **Triggers de su área** | No los programa, pero **debe saber explicarlos**: qué evento los dispara, qué validan y qué hacen (ver [Triggers](#triggers-a-explicar)) |
 | **Diapositivas** | Las de su parte en el PPT del TF1 |
 
@@ -144,7 +144,7 @@ Temas de consulta según las colecciones. Los datos cargados permiten resolver t
 
 ### Triggers a explicar
 
-Todos están en `scripts/02_triggers_procedimientos.sql` y se describen en 4.3.1 B.
+Todos están en `scripts/sqlserver/02_triggers_procedimientos.sql` y se describen en 4.3.1 B.
 
 | Área | Trigger | Integrante |
 |---|---|---|
