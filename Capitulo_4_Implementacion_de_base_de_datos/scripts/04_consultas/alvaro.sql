@@ -5,8 +5,8 @@
 -- ÁREA: Ganadería y genética
 -- CONTENIDO:
 --   Consulta 1. Árbol genealógico y detección de consanguinidad (RF-04, RF-05)
---   Consulta 4. Evolución de ganancia de peso (RF-03)
---   Consulta 5. Eficiencia reproductiva y natalidad (RF-04)
+--   Consulta 2. Evolución de ganancia de peso (RF-03)
+--   Consulta 3. Eficiencia reproductiva y natalidad (RF-04)
 --   Plantillas de las consultas nuevas y de la medición de rendimiento
 -- PRERREQUISITO: scripts 01, 02 y 03 ejecutados
 -- =============================================================================
@@ -64,7 +64,7 @@ ORDER BY generacion, codigo_arete;
 GO
 
 -- -----------------------------------------------------------------------------
--- Consulta 4: Evolución de ganancia de peso por animal (funciones de ventana)
+-- Consulta 2: Evolución de ganancia de peso por animal (funciones de ventana)
 -- LAG() compara cada pesaje con el anterior y calcula la ganancia diaria (GDP).
 -- -----------------------------------------------------------------------------
 DECLARE @id_empresa INT = 1;
@@ -95,7 +95,7 @@ ORDER BY codigo_arete, fecha_pesaje;
 GO
 
 -- -----------------------------------------------------------------------------
--- Consulta 5: Eficiencia reproductiva y natalidad
+-- Consulta 3: Eficiencia reproductiva y natalidad
 -- Une cada empadre con su parto (si lo hubo) y calcula la supervivencia neonatal.
 -- La fecha esperada de parto la calcula trg_Empadre_Procesar.
 -- -----------------------------------------------------------------------------
@@ -127,7 +127,7 @@ GO
 -- =============================================================================
 
 /* -----------------------------------------------------------------------------
--- Consulta nueva 1: Mortalidad por lote y etapa
+-- Consulta 4 (nueva): Mortalidad por lote y etapa
 -- Plantilla: procedimiento de reporte con HAVING, subconsulta y TRY...CATCH
 -- Datos útiles: Movimiento_Lote (tipo_movimiento = 'Muerte'), Lote_Animal
 -- -----------------------------------------------------------------------------
@@ -160,7 +160,7 @@ GO
 ----------------------------------------------------------------------------- */
 
 /* -----------------------------------------------------------------------------
--- Consulta nueva 2: Ranking de reproductores por natalidad
+-- Consulta 5 (nueva): Ranking de reproductores por natalidad
 -- Plantilla: procedimiento con CURSOR, IF-ELSE y TRY...CATCH
 -- Datos útiles: Empadre, Parto, Animal
 -- -----------------------------------------------------------------------------
@@ -199,7 +199,6 @@ END;
 GO
 ----------------------------------------------------------------------------- */
 
--- Consultas nuevas 3 a 5: agregar aquí siguiendo el mismo formato.
 
 -- =============================================================================
 -- MEDICIÓN Y OPTIMIZACIÓN (plantilla)

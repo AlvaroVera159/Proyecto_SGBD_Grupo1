@@ -4,8 +4,8 @@
 -- INTEGRANTE: Renzo
 -- ÁREA: Sanidad, alimentación e incidencias
 -- CONTENIDO:
---   Consulta 6. Historial clínico y tratamientos sanitarios (RF-06)
---   Consulta 7. Desviación de consumo frente a la ración recomendada (RF-07)
+--   Consulta 11. Historial clínico y tratamientos sanitarios (RF-06)
+--   Consulta 12. Desviación de consumo frente a la ración recomendada (RF-07)
 --   Plantillas de las consultas nuevas y de la medición de rendimiento
 -- PRERREQUISITO: scripts 01, 02 y 03 ejecutados
 -- =============================================================================
@@ -14,7 +14,7 @@ USE AgriTechDB;
 GO
 
 -- -----------------------------------------------------------------------------
--- Consulta 6: Historial clínico y tratamientos sanitarios
+-- Consulta 11: Historial clínico y tratamientos sanitarios
 -- Incluye diagnósticos individuales y brotes en lotes. El medicamento y la
 -- dosis se obtienen del inventario: Tratamiento -> Aplicacion_Insumo ->
 -- Kardex_Inventario -> Insumo (ya no se guardan como texto en el tratamiento).
@@ -52,7 +52,7 @@ ORDER BY d.fecha_diagnostico DESC;
 GO
 
 -- -----------------------------------------------------------------------------
--- Consulta 7: Desviación del consumo de alimento frente a la ración recomendada
+-- Consulta 12: Desviación del consumo de alimento frente a la ración recomendada
 -- La ración recomendada es por animal y por día; para un lote se multiplica
 -- por los animales que tenía el lote ESE día (cantidad actual + salidas
 -- registradas después de la fecha) y para un corral por su ocupación actual.
@@ -102,7 +102,7 @@ GO
 -- =============================================================================
 
 /* -----------------------------------------------------------------------------
--- Consulta nueva 1: Brotes por poza o lote
+-- Consulta 13 (nueva): Brotes por poza o lote
 -- Plantilla: procedimiento de reporte con HAVING, subconsulta y TRY...CATCH
 -- Datos útiles: Diagnostico (id_lote_animal, cantidad_afectada), Lote_Animal,
 --               Corral, Enfermedad
@@ -135,7 +135,7 @@ GO
 ----------------------------------------------------------------------------- */
 
 /* -----------------------------------------------------------------------------
--- Consulta nueva 2: Costo sanitario por especie
+-- Consulta 14 (nueva): Costo sanitario por especie
 -- Plantilla: procedimiento con CURSOR, IF-ELSE y TRY...CATCH
 -- Datos útiles: Especie_Animal, Tratamiento_Sanitario, Aplicacion_Insumo,
 --               Kardex_Inventario (costo_unitario)
@@ -172,7 +172,7 @@ END;
 GO
 ----------------------------------------------------------------------------- */
 
--- Consultas nuevas 3 a 5: agregar aquí siguiendo el mismo formato
+-- Consulta 15 (nueva): Incidencias abiertas por responsable. Agregar aquí siguiendo el mismo formato.
 -- (por ejemplo, incidencias abiertas por responsable).
 
 -- =============================================================================

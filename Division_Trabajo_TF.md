@@ -75,7 +75,7 @@ La nota del trabajo final es **individual**. Cada integrante debe tener su propi
 | Tarea | Qué entregar |
 |---|---|
 | **5 consultas SQL** | Sobre su área (ver [Consultas SQL](#consultas-sql)). Entre ellas: **1 procedimiento de reporte** con HAVING, subconsultas y manejo de errores (`TRY…CATCH` + `THROW`), y **1 procedimiento con cursor**, IF-ELSE y manejo de errores. Se escriben en `scripts/04_consultas/<nombre>.sql`, que ya contiene sus consultas base y plantillas comentadas. Se documentan en su subsección de 4.4.1 |
-| **Medición y optimización** | Sobre sus propias consultas, después de ejecutar `scripts/05_carga_masiva_rendimiento.sql` (agrega volumen de datos): ejecutar con `SET STATISTICS IO, TIME ON` y el plan de ejecución real (Ctrl + M en SSMS), proponer un **índice**, volver a medir y comparar el **antes y después** (lecturas lógicas, tiempo, *scan* vs *seek*). Llenar su fila en la tabla de 4.4.1 C e interpretar el resultado |
+| **Medición y optimización** | Sobre sus propias consultas, después de ejecutar `scripts/05_carga_masiva_rendimiento.sql` (agrega volumen de datos): ejecutar con `SET STATISTICS IO, TIME ON` y el plan de ejecución real (Ctrl + M en SSMS), proponer un **índice**, volver a medir y comparar el **antes y después** (lecturas lógicas, tiempo, *scan* vs *seek*). Llenar su fila en la tabla de 4.4.1 E, adjuntar las capturas del plan de ejecución y de las estadísticas (antes y después) e interpretar el resultado |
 | **3 consultas NoSQL** | Sobre la colección de su área (ver [Colecciones NoSQL](#colecciones-nosql)). Se escriben en 4.4.2 |
 | **Triggers de su área** | No los programa, pero **debe saber explicarlos**: qué evento los dispara, qué validan y qué hacen (ver [Triggers](#triggers-a-explicar)) |
 | **Diapositivas** | Las de su parte en el PPT del TF1 |
@@ -91,40 +91,40 @@ Cada integrante trabaja sobre los módulos que expuso. Las consultas marcadas co
 | Área | Consulta | Integrante |
 |---|---|---|
 | Ganadería y genética | 1. Árbol genealógico y detección de consanguinidad (existente) | Alvaro |
-| Ganadería y genética | 4. Evolución de ganancia de peso (existente) | Alvaro |
-| Ganadería y genética | 5. Eficiencia reproductiva y natalidad (existente) | Alvaro |
-| Ganadería y genética | Mortalidad por lote y etapa (nueva, procedimiento con HAVING) | Alvaro |
-| Ganadería y genética | Ranking de reproductores por natalidad (nueva, procedimiento con cursor) | Alvaro |
-| Agrícola e inventario | 2. Control de stock y alertas de reposición (existente) | Mauricio |
-| Agrícola e inventario | 3. Trazabilidad y costo de insumos por parcela (existente) | Mauricio |
-| Labores | 9. Productividad laboral y cumplimiento de planificación (existente) | Mauricio |
-| Siniestros | Pérdidas por siniestro por cultivo y temporada (nueva, procedimiento con HAVING) | Mauricio |
-| Agrícola e inventario | Costo por hectárea recorriendo parcelas (nueva, procedimiento con cursor) | Mauricio |
-| Sanidad | 6. Historial clínico y tratamientos sanitarios (existente) | Renzo |
-| Alimentación | 7. Desviación de consumo vs. ración recomendada (existente) | Renzo |
-| Sanidad | Brotes por poza o lote (nueva, procedimiento con HAVING) | Renzo |
-| Incidencias | Incidencias abiertas por responsable (nueva) | Renzo |
-| Sanidad | Costo sanitario por especie (nueva, procedimiento con cursor) | Renzo |
-| Ventas | 8. Ingresos comerciales por línea de producto (existente) | José |
-| Gerencial | 10. Resumen ejecutivo multiempresa (existente) | José |
-| Ventas | Clientes más rentables (nueva, procedimiento con HAVING y subconsulta) | José |
-| Gerencial | Reporte mensual por empresa (nueva, procedimiento con cursor) | José |
-| Ventas | Margen por línea de producto (nueva) | José |
+| Ganadería y genética | 2. Evolución de ganancia de peso (existente) | Alvaro |
+| Ganadería y genética | 3. Eficiencia reproductiva y natalidad (existente) | Alvaro |
+| Ganadería y genética | 4. Mortalidad por lote y etapa (nueva, procedimiento con HAVING) | Alvaro |
+| Ganadería y genética | 5. Ranking de reproductores por natalidad (nueva, procedimiento con cursor) | Alvaro |
+| Agrícola e inventario | 6. Control de stock y alertas de reposición (existente) | Mauricio |
+| Agrícola e inventario | 7. Trazabilidad y costo de insumos por parcela (existente) | Mauricio |
+| Labores | 8. Productividad laboral y cumplimiento de planificación (existente) | Mauricio |
+| Siniestros | 9. Pérdidas por siniestro por cultivo y temporada (nueva, procedimiento con HAVING) | Mauricio |
+| Agrícola e inventario | 10. Costo por hectárea recorriendo parcelas (nueva, procedimiento con cursor) | Mauricio |
+| Sanidad | 11. Historial clínico y tratamientos sanitarios (existente) | Renzo |
+| Alimentación | 12. Desviación de consumo vs. ración recomendada (existente) | Renzo |
+| Sanidad | 13. Brotes por poza o lote (nueva, procedimiento con HAVING) | Renzo |
+| Sanidad | 14. Costo sanitario por especie (nueva, procedimiento con cursor) | Renzo |
+| Incidencias | 15. Incidencias abiertas por responsable (nueva) | Renzo |
+| Ventas | 16. Ingresos comerciales por línea de producto (existente) | José |
+| Gerencial | 17. Resumen ejecutivo multiempresa (existente) | José |
+| Ventas | 18. Clientes más rentables (nueva, procedimiento con HAVING y subconsulta) | José |
+| Gerencial | 19. Reporte mensual por empresa (nueva, procedimiento con cursor) | José |
+| Ventas | 20. Margen por línea de producto (nueva) | José |
 
 ### Colecciones NoSQL
 
-Propuesta para el diseño de Alvaro: una colección por área, para que cada integrante haga sus 3 consultas sobre la suya.
+Una colección por área en la base `AgriTechNoSQL`, para que cada integrante haga sus 3 consultas sobre la suya. Ya están creadas y cargadas con `scripts/mongodb/01_creacion_colecciones.js` y `02_carga_datos.js`; su estructura está en la sección 3.4.
 
-| Área | Colección | Integrante |
-|---|---|---|
-| Ganadería y sanidad | Historial clínico y genealógico del animal | Alvaro |
-| Agrícola | Bitácora de campo y siniestros (fotos, datos climáticos) | Mauricio |
-| Operación | Incidencias con comentarios en hilo | Renzo |
-| Gerencial | Snapshots de reportes y ventas | José |
+| Área | Colección | Contenido | Integrante |
+|---|---|---|---|
+| Ganadería y sanidad | `historial_animal` | Historial clínico y genealógico de cada animal o lote | Alvaro |
+| Agrícola | `bitacora_campo` | Bitácora de campo y siniestros (fotos, datos climáticos) | Mauricio |
+| Operación | `incidencias` | Incidencias con comentarios en hilo | Renzo |
+| Gerencial | `reportes_diarios` | Snapshots de reportes y ventas | José |
 
 ### Consultas NoSQL
 
-Temas sugeridos según las colecciones propuestas. Se ajustan cuando Alvaro cierre el diseño de 3.4.1.
+Temas de consulta según las colecciones. Los datos cargados permiten resolver todos.
 
 | Área | Consulta | Integrante |
 |---|---|---|

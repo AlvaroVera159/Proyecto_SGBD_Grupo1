@@ -1020,6 +1020,393 @@ Decisiones revisadas durante la corrección del modelo:
 | `Venta.monto_total` y `Lote_Animal.cantidad_actual` | Desnormalización controlada | Son totales que se consultan en todos los reportes. Solo los actualizan los triggers (`trg_DetalleVenta_RecalcularMonto` y `trg_MovimientoLote_Aplicar`), y `Movimiento_Lote` deja el sustento de cada cambio de la cantidad. |
 | `id_empresa` en `Animal`, `Lote_Animal`, `Planificacion_Actividad`, `Venta`, etc. | Se mantiene | Permite la seguridad a nivel de fila (RLS) por empresa y las llaves foráneas compuestas que impiden relacionar datos de empresas distintas. No genera anomalías, porque las llaves compuestas obligan a que coincida con la empresa del registro relacionado. |
 
+## 3.4. Enfoque No Relacional
+
+La base relacional `AgriTechDB` (sección 3.3) registra las transacciones del negocio: cada venta, movimiento de almacén o empadre se valida con llaves foráneas, restricciones y triggers. Sin embargo, parte de la información de AgriTech no tiene una estructura fija:
+
+- El historial de un animal acumula pesajes, diagnósticos, tratamientos y partos en cantidades distintas para cada animal, y no es igual para un animal individual que para un lote.
+- La bitácora de campo registra mediciones que cambian según la visita (temperatura, humedad del suelo, pH, plagas), además de fotos.
+- Una incidencia crece con un hilo de comentarios y adjuntos que no se conoce de antemano.
+- El reporte diario es una "fotografía" de los indicadores de un día que no debe cambiar aunque luego cambien los datos de origen.
+
+Para esta información se usa **MongoDB**, en la base **`AgriTechNoSQL`**. Cada documento reúne en una sola lectura lo que en SQL Server requeriría unir varias tablas, y los campos pueden variar de un documento a otro sin modificar el esquema. SQL Server sigue siendo la fuente principal de las transacciones; los documentos guardan el identificador de la fila de origen (`id_sql`) cuando existe.
+
+### 3.4.1. Colecciones
+
+| Colección | Área | Un documento representa | Tablas relacionadas en `AgriTechDB` |
+| :--- | :--- | :--- | :--- |
+| `historial_animal` | Ganadería y sanidad | Un animal individual o un lote, con su genealogía, pesajes, eventos sanitarios, reproducción y cambios de ubicación | `Animal`, `Lote_Animal`, `Movimiento_Lote`, `Historial_Animal`, `Control_Peso`, `Empadre`, `Parto`, `Diagnostico`, `Tratamiento_Sanitario` |
+| `bitacora_campo` | Agrícola | Una visita o registro de campo en una parcela: clima, mediciones, labores, cosecha, fotos y evaluación de siniestros | `Parcela`, `Ciclo_Siembra`, `Cosecha`, `Registro_Labor`, `Evento_Siniestro`, `Afectacion_Siniestro` |
+| `incidencias` | Operación | Una incidencia con su hilo de comentarios, adjuntos y cambios de estado | `Incidencia`, `Tipo_Incidencia`, `Trabajador` |
+| `reportes_diarios` | Gerencial | El reporte de una empresa en un día: indicadores, ventas del día con sus productos y alertas pendientes | `Reporte_Diario`, `Venta`, `Detalle_Venta`, `Alerta` |
+
+En los ejemplos de documentos de esta sección, algunos arreglos muestran solo parte de sus elementos.
+
+#### A. `historial_animal`
+
+**Por qué es un documento.** La ficha de un animal es la consulta más frecuente del veterinario y del criador. En SQL Server requiere unir más de nueve tablas; en MongoDB se obtiene en una sola lectura. Además, su estructura es dinámica:
+
+- Un animal individual tiene fecha de nacimiento y genealogía; un lote tiene cantidad inicial, cantidad actual y movimientos. Ambos se guardan en la misma colección y se distinguen por `tipo_registro`.
+- La cantidad de pesajes, diagnósticos, tratamientos y partos es distinta en cada animal.
+- Un diagnóstico tiene `resultado`; un tratamiento tiene `tipo_tratamiento` y medicamentos; una desparasitación puede no tener enfermedad.
+- La genealogía guarda el arreglo de ancestros ya calculado, para no recorrer el árbol en cada consulta.
+
+```json
+{
+  "version_esquema": 1,
+  "id_sql": 5,
+  "id_empresa": 1,
+  "empresa": { "id_empresa": 1, "nombre": "Fundo AgroProyectados S.A.C." },
+  "tipo_registro": "Animal",
+  "codigo": "VAC-005",
+  "especie": "Vacuno", "raza": "Holstein", "sexo": "F",
+  "fecha_nacimiento": ISODate("2025-08-05T05:00:00Z"),
+  "proposito": "Doble propósito", "estado": "Vivo",
+  "corral_actual": { "nombre": "Establo Vacunos 1", "tipo": "Establo" },
+  "genealogia": {
+    "padre": "VAC-004", "madre": "VAC-003",
+    "ancestros": [
+      { "codigo": "VAC-004", "parentesco": "Padre", "generacion": 1, "sexo": "M", "raza": "Brown Swiss" },
+      { "codigo": "VAC-003", "parentesco": "Madre", "generacion": 1, "sexo": "F", "raza": "Holstein" },
+      { "codigo": "VAC-001", "parentesco": "Abuelo materno", "generacion": 2, "sexo": "M", "raza": "Holstein" },
+      { "codigo": "VAC-002", "parentesco": "Abuela materna", "generacion": 2, "sexo": "F", "raza": "Holstein" }
+    ]
+  },
+  "pesajes": [
+    { "fecha": ISODate("2026-08-01T05:00:00Z"), "peso_kg": 210, "observaciones": "Crecimiento óptimo" },
+    { "fecha": ISODate("2026-12-01T05:00:00Z"), "peso_kg": 306 }
+  ],
+  "resumen_peso": { "peso_inicial_kg": 210, "peso_actual_kg": 306, "ganancia_total_kg": 96, "dias": 122, "ganancia_diaria_kg": 0.7869 },
+  "eventos_sanitarios": [
+    { "fecha": ISODate("2026-09-10T14:00:00Z"), "tipo": "Tratamiento", "enfermedad": null,
+      "tipo_tratamiento": "Desparasitación", "responsable": "Ana Salazar Paredes" },
+    { "fecha": ISODate("2026-12-02T12:30:00Z"), "tipo": "Diagnóstico", "enfermedad": "Fiebre de leche",
+      "resultado": "Negativo", "responsable": "Ana Salazar Paredes" }
+  ],
+  "reproduccion": [
+    { "rol": "Madre", "pareja": "VAC-001", "fecha_empadre": ISODate("2026-12-01T05:00:00Z"),
+      "tipo_empadre": "Monta natural", "estado_gestacion": "Pendiente",
+      "fecha_parto_esperada": ISODate("2027-09-10T05:00:00Z"), "alerta_consanguinidad": true }
+  ],
+  "historial_ubicacion": [
+    { "fecha": ISODate("2026-08-05T05:00:00Z"), "campo": "corral",
+      "valor_anterior": "Establo Terneras", "valor_nuevo": "Establo Vacunos 1" }
+  ],
+  "ultima_actualizacion": ISODate("2026-12-14T05:00:00Z")
+}
+```
+
+Un documento de tipo `Lote` no tiene `fecha_nacimiento` ni `genealogia`. En su lugar tiene el subdocumento `lote` (etapa, fecha de creación, cantidad inicial, cantidad actual y movimientos), y sus pesajes registran el promedio de una muestra (`cantidad_pesada`).
+
+#### B. `bitacora_campo`
+
+**Por qué es un documento.** Cada visita al campo registra datos distintos:
+
+- Un riego registra horas de trabajo.
+- Una cosecha registra cantidad y calidad.
+- Un siniestro registra el porcentaje de daño y la pérdida estimada.
+- Un muestreo de suelo registra pH, conductividad o materia orgánica.
+
+Estas mediciones no caben en columnas fijas. Los registros incluyen además fotos con etiquetas y los datos del clima del día, que no existen en la base relacional. La bitácora también guarda observaciones menores que no llegan a registrarse como siniestro formal en SQL Server (por ejemplo, una granizada leve); en esos casos `id_afectacion_sql` es `null`.
+
+```json
+{
+  "version_esquema": 1,
+  "id_empresa": 3,
+  "empresa": { "id_empresa": 3, "nombre": "Asociación Agropecuaria Valle del Mantaro" },
+  "parcela": { "id_sql": 5, "nombre": "Parcela Mantaro A", "hectareas": 2, "ubicacion": "Anexo Pilcomayo" },
+  "ciclo": { "id_sql": 6, "cultivo": "Papa Yungay", "fecha_inicio": ISODate("2026-08-01T05:00:00Z"), "estado": "Siniestrado" },
+  "fecha": ISODate("2026-12-08T05:00:00Z"),
+  "tipo_registro": "Siniestro",
+  "registrado_por": { "nombre": "Wilber Quispe Ñaupari", "cargo": "Operario Agrícola" },
+  "clima": { "temp_min_c": -5, "temp_max_c": 15, "humedad_relativa_pct": 30, "precipitacion_mm": 0, "viento_kmh": 6, "fuente": "SENAMHI" },
+  "siniestro": { "id_evento_sql": 4, "id_afectacion_sql": 5, "tipo": "Helada", "categoria": "Climático",
+                 "severidad": "Grave", "porcentaje_dano": 100, "cantidad_perdida": 12000, "unidad": "kg",
+                 "perdida_estimada": 18000 },
+  "observaciones": "Helada de -5 °C; follaje de la papa completamente quemado, pérdida total del cultivo",
+  "fotos": [
+    { "ruta": "bitacora/E3/2026-12-08/helada_papa_01.jpg", "descripcion": "Follaje de papa quemado",
+      "tomada_en": ISODate("2026-12-08T11:30:00Z"), "etiquetas": ["helada", "papa", "daño"] }
+  ],
+  "etiquetas": ["siniestro", "helada"]
+}
+```
+
+En otro registro, el muestreo de suelo de una parcela en descanso no tiene `siniestro` ni `fotos` con contenido, pero sí un arreglo `lecturas` (`ph_suelo`, `materia_organica`, `conductividad_electrica`).
+
+#### C. `incidencias`
+
+**Por qué es un documento.** En SQL Server una incidencia guarda solo su estado final (descripción, solución y fechas). En la práctica, el operario y el responsable conversan sobre el problema: reportan avances, adjuntan fotos o videos y cambian el estado varias veces. Ese hilo tiene una cantidad variable de mensajes y siempre se lee junto con la incidencia, por eso se embebe. El índice de texto sobre la descripción, los comentarios y la solución permite buscar por palabras clave.
+
+```json
+{
+  "version_esquema": 1,
+  "id_sql": 5,
+  "id_empresa": 2,
+  "empresa": { "id_empresa": 2, "nombre": "Granja San Isidro E.I.R.L." },
+  "codigo": "INC-E2-0004",
+  "tipo": { "nombre": "Ingreso de depredadores", "prioridad_sugerida": "Crítica" },
+  "prioridad": "Crítica",
+  "estado": "Abierta",
+  "descripcion": "Ingreso de ratas al Galpón Cuyes 1",
+  "ubicacion": { "tipo": "Corral", "nombre": "Galpón Cuyes 1" },
+  "reportado_por": { "nombre": "Pedro Ccori Mamani", "cargo": "Operario de Galpón" },
+  "responsable": { "nombre": "Jorge Huamán Torres", "cargo": "Propietario Criador" },
+  "fecha_reporte": ISODate("2026-12-12T10:45:00Z"),
+  "comentarios": [
+    { "autor": "Pedro Ccori Mamani", "fecha": ISODate("2026-12-12T10:50:00Z"),
+      "texto": "Hay excremento de ratas y alimento regado en las pozas",
+      "adjuntos": [ { "ruta": "incidencias/E2/INC-E2-0004/excremento.jpg", "tipo": "imagen" } ] },
+    { "autor": "Jorge Huamán Torres", "fecha": ISODate("2026-12-12T12:00:00Z"),
+      "texto": "Comprar trampas y revisar por dónde entran" }
+  ],
+  "historial_estados": [
+    { "estado": "Abierta", "fecha": ISODate("2026-12-12T10:45:00Z"), "por": "Pedro Ccori Mamani" }
+  ],
+  "etiquetas": ["depredadores", "ratas", "roedores"]
+}
+```
+
+Al cerrarse, la incidencia agrega `fecha_cierre`, `solucion` y `horas_resolucion`.
+
+#### D. `reportes_diarios`
+
+**Por qué es un documento.** El reporte diario es un documento de solo lectura que el gerente consulta por rangos de fechas. Si se recalculara desde SQL Server, cambiaría cada vez que se corrige un dato antiguo. Guardarlo como documento conserva la situación tal como estaba ese día: los indicadores, las ventas con sus productos y las alertas pendientes. La cantidad de comprobantes y de productos varía cada día, desde ninguno hasta varios.
+
+```json
+{
+  "version_esquema": 1,
+  "id_empresa": 1,
+  "empresa": { "id_empresa": 1, "nombre": "Fundo AgroProyectados S.A.C.", "ruc": "20601234567" },
+  "fecha": ISODate("2026-11-28T05:00:00Z"),
+  "nivel_riesgo": "Alto",
+  "indicadores": {
+    "alertas_pendientes": 5, "alertas_criticas": 1, "insumos_bajo_minimo": 2,
+    "animales_vivos": 6, "animales_en_lotes": 81, "bajas_del_dia": 0, "partos_proximos_7d": 0,
+    "incidencias_abiertas": 0, "siniestros_activos": 1, "perdidas_siniestro_mes": 2420
+  },
+  "ventas": {
+    "total_dia": 4850, "cantidad_comprobantes": 1,
+    "comprobantes": [
+      { "numero": "F001-000118", "tipo": "Factura", "cliente": "Distribuidora Carnes del Sur S.A.C.",
+        "estado": "Pagado", "monto": 4850,
+        "productos": [
+          { "tipo": "Lote", "producto": "Cuy de engorde", "origen": "LOTE-CUY-2026-01",
+            "cantidad": 25, "unidad": "und", "precio_unitario": 42, "subtotal": 1050 },
+          { "tipo": "Animal", "producto": "Vacuno Holstein", "origen": "VAC-007",
+            "cantidad": 1, "unidad": "und", "precio_unitario": 3800, "subtotal": 3800 }
+        ] }
+    ]
+  },
+  "alertas": [
+    { "tipo": "Sanitaria", "nivel": "Crítica", "fecha": ISODate("2026-11-05T05:00:00Z"),
+      "mensaje": "Brote de Salmonelosis (Grave) en el lote LOTE-CUY-2026-01: 6 animales afectados." }
+  ],
+  "generado_en": ISODate("2026-11-28T11:00:00Z")
+}
+```
+
+Las fechas se guardan en UTC. Una fecha de Lima (UTC-5) a las 00:00 se ve como las 05:00 UTC; para agrupar por día se usa la zona horaria `America/Lima`.
+
+#### E. Correspondencia entre entidades y colecciones
+
+No todas las entidades del modelo relacional (sección 3.1) se convierten en una colección. Siguiendo el criterio de seleccionar las entidades con estructura flexible y dinámica, cada una de las 41 entidades se trata de una de estas cuatro formas:
+
+| Forma | Significado | Ejemplo |
+| :--- | :--- | :--- |
+| **Documento raíz** | Cada documento de la colección representa una fila de la entidad. | Cada documento de `historial_animal` es un animal o un lote. |
+| **Embebida** | Los datos de la entidad se guardan dentro del documento de su entidad principal, como arreglo o subdocumento, y se leen junto con él sin necesidad de unir tablas. | Los pesajes de un animal están en su arreglo `pesajes`. |
+| **Referencia extendida** | El documento guarda solo el identificador y los pocos campos que necesita mostrar (por ejemplo, el nombre); el registro completo permanece en SQL Server. | De la raza solo se guarda `"Holstein"`; de la empresa, `{ id_empresa, nombre }`. |
+| **Solo en SQL Server** | La entidad no se lleva a MongoDB porque no tiene estructura flexible o necesita integridad transaccional. | El kardex de inventario. |
+
+| # | Entidad | Colección | Forma | Razón |
+| :--- | :--- | :--- | :--- | :--- |
+| 1 | Animal | `historial_animal` | Documento raíz | La ficha de cada animal reúne toda su vida y es la consulta más frecuente del veterinario y del criador. |
+| 2 | Lote_Animal | `historial_animal` | Documento raíz | Un lote tiene su propia ficha en la misma colección, con campos distintos a los de un animal (cantidades y movimientos). |
+| 3 | Control_Peso | `historial_animal` | Embebida | Los pesajes solo se consultan junto con su animal o lote. |
+| 4 | Diagnostico | `historial_animal` | Embebida | Forma parte del historial sanitario del animal. |
+| 5 | Tratamiento_Sanitario | `historial_animal` | Embebida | Se guarda junto a los diagnósticos en `eventos_sanitarios`, aunque sus campos sean distintos. |
+| 6 | Empadre | `historial_animal` | Embebida | La historia reproductiva pertenece a la ficha del animal. |
+| 7 | Parto | `historial_animal` | Embebida | Se guarda junto al empadre del que resulta. |
+| 8 | Movimiento_Lote | `historial_animal` | Embebida | Las muertes, ventas y traslados explican la cantidad actual del lote. |
+| 9 | Historial_Animal | `historial_animal` | Embebida | Los cambios de corral y de estado se guardan en `historial_ubicacion`. |
+| 10 | Especie_Animal | `historial_animal` | Referencia extendida | Catálogo; basta con el nombre de la especie. |
+| 11 | Raza | `historial_animal` | Referencia extendida | Catálogo; basta con el nombre de la raza. |
+| 12 | Corral | `historial_animal` | Referencia extendida | Solo se muestra el nombre y el tipo del corral actual. |
+| 13 | Enfermedad | `historial_animal` | Referencia extendida | Catálogo; basta con el nombre en cada evento sanitario. |
+| 14 | Registro_Labor | `bitacora_campo` | Embebida | Las labores del día se anotan en la visita a la parcela. |
+| 15 | Cosecha | `bitacora_campo` | Embebida | Subdocumento que solo existe cuando el registro es una cosecha. |
+| 16 | Evento_Siniestro | `bitacora_campo` | Embebida | La evaluación del siniestro se registra en la visita, junto con fotos y clima. |
+| 17 | Afectacion_Siniestro | `bitacora_campo` | Embebida | El porcentaje de daño y la pérdida estimada se guardan en el mismo subdocumento del siniestro. |
+| 18 | Parcela | `bitacora_campo` | Referencia extendida | Solo se muestra nombre, hectáreas y ubicación. |
+| 19 | Ciclo_Siembra | `bitacora_campo` | Referencia extendida | Solo se muestra cultivo, fecha de inicio y estado. |
+| 20 | Especie_Cultivo | `bitacora_campo` | Referencia extendida | Catálogo; basta con el nombre del cultivo. |
+| 21 | Tipo_Labor | `bitacora_campo` | Referencia extendida | Catálogo; basta con el nombre de la labor. |
+| 22 | Tipo_Siniestro | `bitacora_campo` | Referencia extendida | Catálogo; basta con el tipo y la categoría. |
+| 23 | Incidencia | `incidencias` | Documento raíz | Cada incidencia crece con un hilo de comentarios y adjuntos de tamaño variable. |
+| 24 | Tipo_Incidencia | `incidencias` | Referencia extendida | Solo se muestra el nombre y la prioridad sugerida. |
+| 25 | Trabajador | `incidencias`, `historial_animal` | Referencia extendida | Solo se muestra el nombre y el cargo de quien reporta, resuelve o atiende. |
+| 26 | Reporte_Diario | `reportes_diarios` | Documento raíz | Es una fotografía del día que no debe cambiar después. |
+| 27 | Venta | `reportes_diarios` | Embebida | Los comprobantes del día se guardan tal como se emitieron. |
+| 28 | Detalle_Venta | `reportes_diarios` | Embebida | Los productos vendidos van dentro de cada comprobante. |
+| 29 | Alerta | `reportes_diarios` | Embebida | Solo las 5 alertas pendientes más importantes (patrón subconjunto). |
+| 30 | Cliente | `reportes_diarios` | Referencia extendida | Solo se muestra el nombre del comprador. |
+| 31 | Empresa | Todas | Referencia extendida | Todos los documentos guardan `id_empresa` y el nombre de la empresa. |
+| 32 | Usuario | — | Solo en SQL Server | Credenciales y accesos: importan la seguridad y la unicidad, no la flexibilidad. |
+| 33 | Rol | — | Solo en SQL Server | Catálogo pequeño y fijo. |
+| 34 | Usuario_Rol | — | Solo en SQL Server | Tabla intermedia sin atributos propios. |
+| 35 | Planificacion_Actividad | — | Solo en SQL Server | Agenda con columnas fijas (fecha, hora, labor, trabajador). |
+| 36 | Racion_Dieta | — | Solo en SQL Server | Fórmula de alimento con estructura fija. |
+| 37 | Consumo_Alimentacion | — | Solo en SQL Server | Genera salidas del almacén, por lo que debe registrarse en la misma transacción que el kardex. |
+| 38 | Categoria_Insumo | — | Solo en SQL Server | Catálogo con estructura fija. |
+| 39 | Insumo | — | Solo en SQL Server | Su stock lo actualizan los triggers y no puede quedar inconsistente. |
+| 40 | Kardex_Inventario | — | Solo en SQL Server | Movimiento de almacén que requiere transacciones e integridad referencial. |
+| 41 | Aplicacion_Insumo | — | Solo en SQL Server | Vincula una salida de almacén con su uso y depende de llaves foráneas. |
+
+En total, 4 entidades son documento raíz, 14 están embebidas, 13 aparecen como referencia extendida y 10 permanecen solo en SQL Server. La colección `bitacora_campo` no tiene una entidad raíz: cada documento es una visita a una parcela, que reúne datos de varias entidades con información que no existe en la base relacional (clima, lecturas y fotos).
+
+**Relación entre ambas bases.** Las tablas de `AgriTechDB` no se eliminan. SQL Server sigue siendo la fuente principal de las transacciones, donde se aplican las llaves foráneas, las restricciones y los triggers; MongoDB guarda una copia organizada para leerla en una sola consulta y la información de estructura variable. Cada documento conserva el identificador de su fila de origen (`id_sql`, `id_evento_sql`, `id_afectacion_sql`). En la aplicación, cada registro se escribiría primero en SQL Server y luego se actualizaría el documento correspondiente, y los reportes diarios se generarían a partir de SQL Server. En este proyecto ambas bases se cargan con los mismos datos mediante sus scripts (sección 4.3). Los datos que solo existen en MongoDB, como las fotos, el clima, los comentarios de las incidencias y algunos registros de campo, tienen `id_sql` en `null`.
+
+### 3.4.2. Validación de esquema
+
+Cada colección se crea con un validador **`$jsonSchema`**, con `validationLevel: "strict"` (se valida toda inserción y actualización) y `validationAction: "error"` (el documento inválido se rechaza). El validador define:
+
+- Los campos obligatorios (`required`) y el tipo BSON de cada campo (`bsonType`: `int`, `number`, `string`, `date`, `bool`, `object`, `array`).
+- Los valores permitidos (`enum`), que son los mismos dominios de las restricciones `CHECK` de SQL Server.
+- Los rangos numéricos (`minimum`, `maximum`, `exclusiveMinimum`) y la longitud de los textos (`minLength`, `maxLength`).
+- Los formatos con expresiones regulares (`pattern`).
+- La estructura de los subdocumentos y de los elementos de cada arreglo (`items`).
+- Las reglas condicionales con `oneOf` y `anyOf`.
+
+Los campos no declarados se permiten (no se usa `additionalProperties: false`), para que cada documento pueda agregar información nueva sin modificar el validador. Así, un lote guarda `observaciones` y un producto vendido guarda su `origen`.
+
+#### Reglas por colección
+
+| Colección | Campo o regla | Validación |
+| :--- | :--- | :--- |
+| Todas | `version_esquema`, `id_empresa` | Entero `>= 1` |
+| Todas | `empresa` | Objeto con `id_empresa` y `nombre` obligatorios; `ruc` de 11 dígitos (`^[0-9]{11}$`) |
+| `historial_animal` | `codigo` | `^((VAC\|CUY\|OV)-[0-9]{3}\|LOTE-[A-Z]+(-[A-Z0-9]+)+)$` (arete `VAC-001` o lote `LOTE-CUY-2026-01`) |
+| `historial_animal` | `especie`, `proposito`, `estado` | `enum` de los catálogos de SQL (`Vacuno`/`Cuy`/`Ovino`; `Carne`, `Leche`, …; `Vivo`, `Vendido`, …) |
+| `historial_animal` | `tipo_registro` | `oneOf`: un `Animal` exige sexo `M`/`F`, estado vital, `fecha_nacimiento` y `genealogia`; un `Lote` exige sexo `Macho`/`Hembra`/`Mixto`, estado `Activo`/`Cerrado` y el subdocumento `lote` |
+| `historial_animal` | `pesajes[].peso_kg` | Número mayor que 0 y hasta 2000 |
+| `historial_animal` | `eventos_sanitarios[]` | `fecha`, `tipo` (`Diagnóstico`/`Tratamiento`) y `responsable` obligatorios; `resultado` y `tipo_tratamiento` con los valores de SQL |
+| `historial_animal` | `genealogia.ancestros[].generacion` | Entero entre 1 y 5 |
+| `historial_animal` | `lote.cantidad_inicial` / `cantidad_actual` | Entero `>= 1` / `>= 0` |
+| `bitacora_campo` | `tipo_registro` | `anyOf`: un registro `Cosecha` exige `cosecha` y uno `Siniestro` exige `siniestro` |
+| `bitacora_campo` | `clima` | `temp_min_c` y `temp_max_c` entre -30 y 50 °C; humedad de 0 a 100 %; precipitación y viento `>= 0`; `fuente` en `Estación propia`, `SENAMHI`, `Observación` |
+| `bitacora_campo` | `siniestro` | `categoria` y `severidad` con los valores de SQL; `porcentaje_dano` de 0 a 100; `perdida_estimada >= 0` |
+| `bitacora_campo` | `fotos[].ruta` | `^bitacora/E[0-9]+/AAAA-MM-DD/….(jpg\|jpeg\|png)$` |
+| `bitacora_campo` | `cosecha` | `unidad` en `kg`, `t`, `saco`; `calidad` en `Primera` … `Descarte` |
+| `incidencias` | `codigo` | `^INC-E[0-9]+-[0-9]{4}$` (por ejemplo, `INC-E1-0004`) |
+| `incidencias` | `prioridad`, `estado` | `Baja`/`Media`/`Alta`/`Crítica`; `Abierta`/`En atención`/`Cerrada` |
+| `incidencias` | Estado `Cerrada` | `anyOf`: exige `fecha_cierre`, `solucion` y `horas_resolucion` (la misma regla que la restricción `CHECK` de SQL) |
+| `incidencias` | `fecha_cierre` | Expresión `$expr` combinada con el `$jsonSchema`: no puede ser anterior a `fecha_reporte` |
+| `incidencias` | `comentarios[]` | `autor`, `fecha` y `texto` (1 a 1000 caracteres) obligatorios; adjuntos de tipo `imagen`, `video` o `documento` |
+| `incidencias` | `historial_estados` | Al menos un elemento (`minItems: 1`) |
+| `reportes_diarios` | `nivel_riesgo` | `Bajo`/`Medio`/`Alto` |
+| `reportes_diarios` | `indicadores.*` | Los 10 indicadores obligatorios, enteros o números `>= 0` |
+| `reportes_diarios` | `ventas.comprobantes[].numero` | `^[FBR][0-9]{3}-[0-9]{6}$` (por ejemplo, `F001-000118`) |
+| `reportes_diarios` | `ventas.comprobantes[].productos` | Al menos un producto; `tipo` en `Animal`, `Lote`, `Cosecha`; cantidad y precio mayores que 0 |
+| `reportes_diarios` | `alertas` | Máximo 10 elementos; `tipo` y `nivel` con los valores de la tabla `Alerta` |
+
+Las reglas de unicidad no se pueden expresar con `$jsonSchema`; se implementan con índices únicos: `(id_empresa, codigo)` en `historial_animal` y en `incidencias`, y `(id_empresa, fecha)` en `reportes_diarios`.
+
+Fragmento del validador de `incidencias`, que combina `$jsonSchema` con una expresión:
+
+```javascript
+validator: {
+  $and: [
+    { $jsonSchema: {
+        bsonType: "object",
+        required: ["version_esquema", "id_empresa", "empresa", "codigo", "tipo", "prioridad", "estado", /* ... */],
+        properties: {
+          codigo:    { bsonType: "string", pattern: "^INC-E[0-9]+-[0-9]{4}$" },
+          prioridad: { enum: ["Baja", "Media", "Alta", "Crítica"] },
+          estado:    { enum: ["Abierta", "En atención", "Cerrada"] },
+          // ...
+        },
+        anyOf: [
+          { properties: { estado: { enum: ["Abierta", "En atención"] } } },
+          { properties: { estado: { enum: ["Cerrada"] } },
+            required: ["fecha_cierre", "solucion", "horas_resolucion"] }
+        ]
+    } },
+    { $expr: { $or: [
+        { $eq: [{ $type: "$fecha_cierre" }, "missing"] },
+        { $gte: ["$fecha_cierre", "$fecha_reporte"] }
+    ] } }
+  ]
+},
+validationLevel: "strict",
+validationAction: "error"
+```
+
+Los validadores completos están en [`01_creacion_colecciones.js`](Capitulo_4_Implementacion_de_base_de_datos/scripts/mongodb/01_creacion_colecciones.js).
+
+#### Prueba de los validadores
+
+El script [`03_prueba_validadores.js`](Capitulo_4_Implementacion_de_base_de_datos/scripts/mongodb/03_prueba_validadores.js) toma documentos válidos ya cargados, les cambia un campo e intenta insertarlos. Las 19 pruebas dieron el resultado esperado:
+
+| N.° | Colección | Caso | Resultado |
+| :---: | :--- | :--- | :--- |
+| 1 | `historial_animal` | Animal válido (copia de VAC-003 con otro arete) | Aceptado |
+| 2 | `historial_animal` | Arete repetido en la misma empresa | Rechazado (llave duplicada) |
+| 3 | `historial_animal` | Arete con formato inválido (`VACA-1`) | Rechazado |
+| 4 | `historial_animal` | Animal sin genealogía | Rechazado |
+| 5 | `historial_animal` | Lote con sexo de animal individual (`M`) | Rechazado |
+| 6 | `historial_animal` | Pesaje con peso negativo | Rechazado |
+| 7 | `historial_animal` | Evento sanitario de tipo no permitido | Rechazado |
+| 8 | `bitacora_campo` | Temperatura mínima de 80 °C | Rechazado |
+| 9 | `bitacora_campo` | Registro de tipo `Siniestro` sin evaluación del siniestro | Rechazado |
+| 10 | `bitacora_campo` | Porcentaje de daño mayor que 100 | Rechazado |
+| 11 | `bitacora_campo` | Foto con ruta o formato no permitido | Rechazado |
+| 12 | `incidencias` | Incidencia cerrada sin fecha de cierre ni solución | Rechazado |
+| 13 | `incidencias` | Fecha de cierre anterior al reporte | Rechazado |
+| 14 | `incidencias` | Prioridad fuera del catálogo (`Urgente`) | Rechazado |
+| 15 | `incidencias` | Comentario sin fecha | Rechazado |
+| 16 | `reportes_diarios` | Segundo reporte de la misma empresa y día | Rechazado (llave duplicada) |
+| 17 | `reportes_diarios` | Nivel de riesgo fuera del catálogo (`Crítico`) | Rechazado |
+| 18 | `reportes_diarios` | Número de comprobante con formato inválido | Rechazado |
+| 19 | `reportes_diarios` | Indicador negativo | Rechazado |
+
+### 3.4.3. Patrones de modelo de datos
+
+| Patrón | Dónde se aplica | Por qué |
+| :--- | :--- | :--- |
+| **Documentos embebidos** | Pesajes, eventos sanitarios, reproducción y movimientos en `historial_animal`; fotos, lecturas y labores en `bitacora_campo`; comentarios e historial de estados en `incidencias`; comprobantes y productos en `reportes_diarios` | Son relaciones uno a muchos en las que los elementos pertenecen a un solo documento, se leen siempre junto con él y no crecen sin límite: un animal tiene unos 12 pesajes al año y una incidencia, pocos comentarios. Así se evita unir tablas y la lectura se hace de una vez. |
+| **Referencia** | `genealogia.padre` y `genealogia.madre` (código de otro documento de `historial_animal`); `id_sql`, `id_evento_sql` e `id_afectacion_sql` | Un animal es un documento propio y no se puede copiar dentro de sus hijos. La referencia por código permite recorrer la genealogía con `$graphLookup`. Los `id_sql` enlazan el documento con su fila en SQL Server. |
+| **Referencia extendida** | `empresa`, `parcela`, `corral_actual`, `tipo` de incidencia, `registrado_por`, `responsable`, `cliente` | Se copian, junto con el identificador, los pocos campos que se muestran (nombre, cargo, hectáreas), de modo que no hace falta consultar otra colección ni SQL Server para mostrarlos. Son datos que casi no cambian. |
+| **Polimórfico** | `historial_animal` (`tipo_registro`: `Animal` o `Lote`); `bitacora_campo` (`Monitoreo`, `Labor`, `Cosecha`, `Siniestro`); `eventos_sanitarios` (`Diagnóstico` o `Tratamiento`) | Documentos con forma distinta conviven en la misma colección porque se consultan juntos (por ejemplo, todos los tratados por una enfermedad, sean animales o lotes). El validador exige los campos propios de cada tipo con `oneOf` y `anyOf`. |
+| **Árbol con arreglo de ancestros** | `genealogia.ancestros` | El árbol genealógico se guarda ya recorrido hasta 3 generaciones (padres, abuelos y bisabuelos), con parentesco y generación. Los ancestros de un animal se obtienen sin recursión, y con el índice sobre `genealogia.ancestros.codigo` también se encuentran los descendientes. |
+| **Campos calculados** | `resumen_peso` (ganancia total y diaria), `horas_resolucion`, `lote.cantidad_actual`, `monto`, `subtotal` y `total_dia` | Se calculan una vez al escribir y no en cada lectura. Permiten comparar la ganancia de peso por raza o el tiempo de resolución por tipo sin recorrer los arreglos. |
+| **Atributos** | `bitacora_campo.lecturas` (`{ variable, valor, unidad }`) | Las mediciones de campo cambian según la visita (humedad del suelo, pH, altura de planta, plantas con larvas). En lugar de un campo por medición, se usa un arreglo de pares con un solo índice `(lecturas.variable, lecturas.valor)`. |
+| **Bucket por día** | `reportes_diarios` | Agrupa en un documento por empresa y día los indicadores, las ventas y las alertas de ese día. Las consultas por rango de fechas leen pocos documentos y el índice único `(id_empresa, fecha)` impide duplicarlos. |
+| **Instantánea (snapshot)** | `reportes_diarios` | Conserva los valores tal como estaban al generarse, aunque luego cambien los datos de origen. |
+| **Subconjunto** | `reportes_diarios.alertas` | Guarda solo las 5 alertas pendientes más importantes (primero las críticas). El total está en `indicadores.alertas_pendientes`, y el detalle completo, en la tabla `Alerta` de SQL Server. |
+| **Versionado de esquema** | `version_esquema` en todos los documentos | Si la estructura cambia, los documentos nuevos usan la versión 2 y la aplicación puede leer ambas versiones mientras se migran los antiguos. |
+
+#### Índices
+
+| Colección | Índice | Uso |
+| :--- | :--- | :--- |
+| `historial_animal` | `UX_historial_empresa_codigo` (único) | Un código por empresa; búsqueda de un animal o lote |
+| `historial_animal` | `IX_historial_enfermedad_fecha` (multiclave) | Animales y lotes con una enfermedad en un periodo |
+| `historial_animal` | `IX_historial_especie_raza` | Agrupaciones por especie y raza |
+| `historial_animal` | `IX_historial_ancestros` (multiclave) | Descendientes de un reproductor |
+| `bitacora_campo` | `IX_bitacora_parcela_fecha` | Bitácora de una parcela ordenada por fecha |
+| `bitacora_campo` | `IX_bitacora_siniestro_fecha` (parcial: solo registros con siniestro) | Siniestros por tipo y fecha |
+| `bitacora_campo` | `IX_bitacora_temp_min` | Registros con heladas (temperatura bajo 0 °C) |
+| `bitacora_campo` | `IX_bitacora_lecturas` (multiclave) | Búsqueda por tipo y valor de medición |
+| `incidencias` | `UX_incidencias_empresa_codigo` (único) | Un código por empresa |
+| `incidencias` | `IX_incidencias_estado_prioridad` | Incidencias abiertas por prioridad |
+| `incidencias` | `IX_incidencias_tipo` | Agrupaciones por tipo |
+| `incidencias` | `TX_incidencias_texto` (texto, idioma español) | Búsqueda por palabras en la descripción, la solución y los comentarios |
+| `reportes_diarios` | `UX_reportes_empresa_fecha` (único) | Un reporte por empresa y día |
+| `reportes_diarios` | `IX_reportes_fecha` | Rangos de fechas |
+| `reportes_diarios` | `IX_reportes_alertas_criticas` | Días con alertas críticas sobre un umbral |
+| `reportes_diarios` | `IX_reportes_productos` (multiclave) | Ventas de un producto |
+
 # Capítulo IV: Implementación de base de datos
 
 ## 4.1. Sistema de gestión de base de datos
@@ -1123,7 +1510,7 @@ El código PlantUML del diagrama se encuentra en [`AgriTechDB_Fisico.puml`](Capi
 
 ## 4.3. Scripts de creación de la base de datos
 
-En esta sección se documentan los scripts **T-SQL (Microsoft SQL Server)** desarrollados para la implementación física de la base de datos **`AgriTechDB`**, su lógica automática (triggers y procedimientos) y la carga de datos de prueba. Los scripts se encuentran separados en archivos independientes dentro de la carpeta [`scripts/`](Capitulo_4_Implementacion_de_base_de_datos/scripts/).
+En esta sección se documentan los scripts desarrollados para implementar las dos bases de datos del proyecto: los scripts **T-SQL (Microsoft SQL Server)** de la base relacional **`AgriTechDB`**, con su lógica automática (triggers y procedimientos) y la carga de datos de prueba, y los scripts **mongosh (MongoDB)** de la base no relacional **`AgriTechNoSQL`**. Los scripts se encuentran separados en archivos independientes dentro de la carpeta [`scripts/`](Capitulo_4_Implementacion_de_base_de_datos/scripts/) y de su subcarpeta [`scripts/mongodb/`](Capitulo_4_Implementacion_de_base_de_datos/scripts/mongodb/).
 
 ---
 
@@ -1270,7 +1657,7 @@ Los datos se insertan en el orden en que ocurren en el negocio, de modo que los 
 
 - **Archivo fuente:** [`scripts/05_carga_masiva_rendimiento.sql`](Capitulo_4_Implementacion_de_base_de_datos/scripts/05_carga_masiva_rendimiento.sql)
 
-Agrega más de 350 000 filas (pesajes, labores, movimientos de Kardex, consumos, incidencias, siniestros y ventas) para que las mediciones con `SET STATISTICS IO, TIME` y el plan de ejecución muestren el efecto de los índices propuestos en la sección 4.4. Se ejecuta después de tomar las capturas de la carga de prueba, porque cambia los totales de las consultas.
+Agrega más de 350 000 filas (pesajes, labores, movimientos de Kardex, consumos, incidencias, siniestros y ventas) para que las mediciones con `SET STATISTICS IO, TIME` y el plan de ejecución muestren el efecto de los índices propuestos en la sección 4.4.1 E. Se ejecuta después de tomar las capturas de la carga de prueba, porque cambia los totales de las consultas.
 
 ---
 
@@ -1284,55 +1671,170 @@ schtasks /Create /SC DAILY /ST 06:00 /TN "AgriTech_ReporteDiario" /TR "\"<ruta>\
 
 Así, cada mañana el productor dispone de las alertas actualizadas y del reporte del día para tomar decisiones.
 
+---
+
+### 4.3.2. Scripts de creación y carga de datos de la base de datos no relacional
+
+#### Orden de ejecución
+
+| Orden | Archivo | Contenido |
+| :---: | :--- | :--- |
+| 1 | [`mongodb/01_creacion_colecciones.js`](Capitulo_4_Implementacion_de_base_de_datos/scripts/mongodb/01_creacion_colecciones.js) | Crea la base `AgriTechNoSQL`, las 4 colecciones con su validador `$jsonSchema` y 16 índices |
+| 2 | [`mongodb/02_carga_datos.js`](Capitulo_4_Implementacion_de_base_de_datos/scripts/mongodb/02_carga_datos.js) | Datos de prueba de las 3 empresas, tomados de los datos de `03_carga_datos_agritech.sql` |
+| 3 | [`mongodb/03_prueba_validadores.js`](Capitulo_4_Implementacion_de_base_de_datos/scripts/mongodb/03_prueba_validadores.js) | 19 pruebas de los validadores (sección 3.4.2); no modifica los datos |
+
+Los scripts usan la sintaxis de **mongosh** y se probaron en MongoDB 8.2 (`localhost:27017`). Se pueden ejecutar de dos formas:
+
+- **MongoDB Compass:** conectarse a `mongodb://localhost:27017`, abrir la pestaña **MONGOSH** de la parte inferior, pegar el contenido del script y presionar Enter.
+- **Consola:** `mongosh "mongodb://localhost:27017" --file 01_creacion_colecciones.js` (y luego los scripts 02 y 03).
+
+El script 01 elimina y vuelve a crear la base `AgriTechNoSQL`, por lo que la secuencia puede repetirse desde cero. Ninguno de los scripts modifica otras bases del servidor.
+
+---
+
+#### A. Script de Creación de Colecciones
+
+- **Archivo fuente:** [`scripts/mongodb/01_creacion_colecciones.js`](Capitulo_4_Implementacion_de_base_de_datos/scripts/mongodb/01_creacion_colecciones.js)
+- **Base de datos creada:** `AgriTechNoSQL`
+
+Cada colección se crea con `db.createCollection(nombre, { validator, validationLevel: "strict", validationAction: "error" })`. Las reglas de validación se describen en la sección 3.4.2. Los fragmentos que se repiten (referencia a la empresa, referencia a una persona y número no negativo) se definen una sola vez como constantes de JavaScript y se reutilizan en los cuatro validadores.
+
+| Colección | Reglas destacadas del validador | Índices |
+| :--- | :--- | :--- |
+| `historial_animal` | `oneOf` para `Animal` y `Lote`; patrón del código; `enum` de especie, propósito y estado; pesos mayores que 0 | Único `(id_empresa, codigo)`; enfermedad y fecha de los eventos sanitarios; especie y raza; ancestros |
+| `bitacora_campo` | `anyOf` según `tipo_registro`; rangos del clima; daño de 0 a 100 %; patrón de la ruta de las fotos | Parcela y fecha; tipo de siniestro y fecha (parcial); temperatura mínima; lecturas |
+| `incidencias` | `anyOf` para el estado `Cerrada`; `$expr` para la fecha de cierre; patrón del código; `enum` de prioridad y estado | Único `(id_empresa, codigo)`; estado y prioridad; tipo; índice de texto en español |
+| `reportes_diarios` | 10 indicadores obligatorios no negativos; patrón del número de comprobante; máximo 10 alertas | Único `(id_empresa, fecha)`; fecha; alertas críticas; productos vendidos |
+
+Al terminar, el script lista cada colección con su validador y sus índices.
+
+##### Evidencia de Ejecución del Script de Creación
+
+![Evidencia de creación de colecciones](Capitulo_4_Implementacion_de_base_de_datos/evidencia_mongodb_creacion.png)
+
+---
+
+#### B. Script de Carga de Datos de Prueba
+
+- **Archivo fuente:** [`scripts/mongodb/02_carga_datos.js`](Capitulo_4_Implementacion_de_base_de_datos/scripts/mongodb/02_carga_datos.js)
+- **Prerrequisito:** `01_creacion_colecciones.js`
+
+Los datos corresponden a las mismas empresas, trabajadores, animales, parcelas, ventas, siniestros e incidencias de la base relacional. El script construye los documentos con funciones de JavaScript, de modo que los campos calculados no se escriben a mano:
+
+- El árbol de ancestros se arma a partir del padre y la madre de cada animal.
+- `resumen_peso` se calcula con el primer y el último pesaje.
+- `horas_resolucion` se obtiene de las fechas de reporte y de cierre.
+- `lote.cantidad_actual` resulta de restar los movimientos a la cantidad inicial.
+- Los subtotales, montos y totales de venta se calculan a partir de cantidades y precios.
+
+| Colección | Documentos | Contenido |
+| :--- | :---: | :--- |
+| `historial_animal` | 19 | Los 13 animales y 6 lotes de SQL Server, con el linaje `VAC-001`/`VAC-002` → `VAC-003` → `VAC-005`, el empadre consanguíneo `VAC-001` x `VAC-005`, los brotes de salmonelosis y sarna, 3 partos y los movimientos de lote |
+| `bitacora_campo` | 24 | Registros de las 6 parcelas entre agosto y diciembre de 2026: siembras, riegos, 4 cosechas, 6 evaluaciones de siniestros (sequía, heladas, plaga y granizada), muestreos de suelo y 25 fotos |
+| `incidencias` | 11 | Las 5 incidencias de SQL Server y 6 incidencias anteriores ya cerradas, con 34 comentarios en total |
+| `reportes_diarios` | 225 | Un reporte por empresa y día del 01/10/2026 al 14/12/2026, con las 7 ventas de SQL Server (S/ 15 390) en sus fechas |
+
+Los indicadores de `reportes_diarios` siguen la línea de tiempo de los datos de SQL Server: altas y bajas de animales, alertas, incidencias, siniestros y ventas. El nivel de riesgo se calcula con la misma regla que `sp_Generar_Reporte_Diario`. Los reportes del 14/12/2026 coinciden con los que genera ese procedimiento en `Reporte_Diario`; las tres empresas tienen riesgo Alto.
+
+##### Evidencia de Ejecución del Script de Carga
+
+![Evidencia de carga de datos en MongoDB](Capitulo_4_Implementacion_de_base_de_datos/evidencia_mongodb_carga.png)
+
+---
+
+#### C. Prueba de los Validadores
+
+- **Archivo fuente:** [`scripts/mongodb/03_prueba_validadores.js`](Capitulo_4_Implementacion_de_base_de_datos/scripts/mongodb/03_prueba_validadores.js)
+- **Prerrequisito:** scripts 01 y 02
+
+El script copia documentos válidos, les cambia un campo e intenta insertarlos. Muestra si cada documento fue aceptado o rechazado y el motivo: no cumple el validador (código 121) o llave duplicada (código 11000). Las 19 pruebas dieron el resultado esperado; el detalle está en la sección 3.4.2.
+
+##### Evidencia de la Prueba de Validadores
+
+![Evidencia de prueba de validadores](Capitulo_4_Implementacion_de_base_de_datos/evidencia_mongodb_validadores.png)
+
 ## 4.4. Consultas
 
-En esta sección se documentan las consultas operativas y analíticas desarrolladas en **T-SQL (Microsoft SQL Server)** sobre la base de datos **`AgriTechDB`**, orientadas a validar el cumplimiento de los requisitos funcionales (**RF-01** a **RF-14**) y el rendimiento del modelo físico implementado.
+En esta sección se documentan las consultas desarrolladas sobre las dos bases de datos del proyecto: las consultas en **T-SQL** sobre **`AgriTechDB`** (Microsoft SQL Server) y las consultas en **mongosh** sobre **`AgriTechNoSQL`** (MongoDB). Cada consulta responde a los requisitos funcionales (**RF-01** a **RF-14**) o a una necesidad de información del área de cada integrante.
 
 ---
 
 ### 4.4.1. Consultas para la base de datos relacional
 
 - **Carpeta fuente:** [`scripts/04_consultas/`](Capitulo_4_Implementacion_de_base_de_datos/scripts/04_consultas/), con un archivo por integrante (`alvaro.sql`, `mauricio.sql`, `renzo.sql` y `jose.sql`).
-- **Prerrequisito:** haber ejecutado los scripts 01, 02 y 03 descritos en la sección 4.3.
+- **Prerrequisito:** haber ejecutado los scripts 01, 02 y 03 descritos en la sección 4.3.1.
 
-Cada integrante desarrolla consultas sobre los módulos de su área, incluyendo un procedimiento de reporte con `HAVING`, subconsultas y manejo de errores, y un procedimiento con cursor, `IF-ELSE` y manejo de errores. Cada integrante usa su propio rango de códigos de error para `THROW` (Alvaro 51000, Mauricio 52000, Renzo 53000 y José 54000). Los triggers y los procedimientos del proceso diario se describen en la sección 4.3.1.
+Cada integrante implementa cinco consultas sobre los módulos de su área. Entre ellas hay un procedimiento de reporte con `HAVING`, subconsultas y manejo de errores, y un procedimiento con cursor, `IF-ELSE` y manejo de errores. Cada integrante usa su propio rango de códigos de error para `THROW` (Alvaro 51000, Mauricio 52000, Renzo 53000 y José 54000). Los triggers y los procedimientos del proceso diario se describen en la sección 4.3.1.
 
-#### A. Consultas base
+Las consultas marcadas como *por desarrollar* tienen una plantilla comentada en el archivo de cada integrante.
 
-| N.º | Nombre de la Consulta | Integrante | Requisitos | Tablas Involucradas | Técnica T-SQL y Lógica Desarrollada |
-| :---: | :--- | :--- | :--- | :--- | :--- |
-| **1** | **Árbol Genealógico Recursivo y Detección de Consanguinidad** | Alvaro | RF-04, RF-05 | `Animal` | **CTE recursiva** (`WITH Ancestros`) que recorre `id_padre` e `id_madre` para detectar si el macho candidato (`VAC-001`) es ancestro de la hembra (`VAC-005`). Es la misma lógica que usa `trg_Empadre_Procesar`. |
-| **4** | **Evolución de Ganancia de Peso (GDP)** | Alvaro | RF-03 | `Control_Peso`, `Animal`, `Raza` | **Funciones de ventana** (`LAG() OVER (PARTITION BY id_animal ORDER BY fecha_pesaje)`) y `DATEDIFF` para calcular la ganancia total y la ganancia diaria de peso. |
-| **5** | **Eficiencia Reproductiva y Natalidad** | Alvaro | RF-04 | `Empadre`, `Animal` (doble alias), `Parto` | `LEFT JOIN` entre empadres y partos; muestra la fecha esperada de parto calculada por trigger y el porcentaje de supervivencia neonatal. |
-| **2** | **Control de Stock Actual y Alertas de Reposición** | Mauricio | RF-02 | `Insumo`, `Empresa`, `Categoria_Insumo`, `Kardex_Inventario` | Agregación condicional (`SUM(CASE ...)`) con `COALESCE(..., 0)`, de modo que un insumo sin movimientos aparece con stock 0 y en estado `REPONER STOCK`. |
-| **3** | **Trazabilidad y Costo de Insumos por Parcela y Ciclo** | Mauricio | RF-01, RF-02 | `Aplicacion_Insumo`, `Kardex_Inventario`, `Insumo`, `Ciclo_Siembra`, `Parcela`, `Especie_Cultivo` | Unión de varias tablas que calcula dosis aplicadas, costo total (`dosis_aplicada * costo_unitario`) y costo por hectárea sembrada. |
-| **9** | **Productividad Laboral y Cumplimiento de Planificación** | Mauricio | RF-08 | `Trabajador`, `Registro_Labor`, `Planificacion_Actividad` | Subconsultas agregadas unidas por `LEFT JOIN` para cruzar horas trabajadas con tareas programadas, completadas y vencidas. |
-| **6** | **Historial Clínico y Tratamientos Sanitarios** | Renzo | RF-06 | `Diagnostico`, `Animal`, `Lote_Animal`, `Enfermedad`, `Especie_Animal`, `Tratamiento_Sanitario`, `Aplicacion_Insumo`, `Kardex_Inventario`, `Insumo`, `Trabajador` | Diagnósticos individuales y brotes en lote; el medicamento y la dosis se obtienen del inventario (`Aplicacion_Insumo` → `Kardex_Inventario` → `Insumo`). |
-| **7** | **Desviación del Consumo frente a la Ración Recomendada** | Renzo | RF-07 | `Consumo_Alimentacion`, `Racion_Dieta`, `Animal`, `Lote_Animal`, `Corral`, `Movimiento_Lote` | CTE que convierte gramos a kilogramos y multiplica la ración por animal por los animales que tenía el lote ese día (cantidad actual más salidas posteriores) para medir la variación. |
-| **8** | **Ingresos Comerciales por Línea de Producto** | José | RF-08, RF-09 | `Venta`, `Detalle_Venta` | Clasificación con `CASE` sobre las columnas exclusivas (`id_animal`, `id_lote_animal`, `id_cosecha`) para totalizar comprobantes, volúmenes e ingresos de ventas pagadas. |
-| **10** | **Resumen Ejecutivo Multiempresa** | José | RF-08, RF-11 | `Empresa`, `Parcela`, `Animal`, `Lote_Animal`, `Venta`, `Alerta` | Subconsultas correlacionadas por empresa: parcelas, animales vivos, lotes activos, animales en lotes, ventas acumuladas y alertas pendientes. |
+#### A. Alvaro – Ganadería y genética
 
-##### Evidencia de Ejecución de las Consultas Base
+- **Archivo:** [`alvaro.sql`](Capitulo_4_Implementacion_de_base_de_datos/scripts/04_consultas/alvaro.sql)
 
-> *Espacio reservado para las capturas de pantalla de ejecución y resultados de cada archivo de `scripts/04_consultas/` en SQL Server Management Studio (SSMS).*
+| N.º | Consulta | Requisitos | Tablas involucradas | Técnica T-SQL y lógica desarrollada |
+| :---: | :--- | :--- | :--- | :--- |
+| **1** | **Árbol Genealógico Recursivo y Detección de Consanguinidad** | RF-04, RF-05 | `Animal` | **CTE recursiva** (`WITH Ancestros`) que recorre `id_padre` e `id_madre` para detectar si el macho candidato (`VAC-001`) es ancestro de la hembra (`VAC-005`). Es la misma lógica que usa `trg_Empadre_Procesar`. |
+| **2** | **Evolución de Ganancia de Peso (GDP)** | RF-03 | `Control_Peso`, `Animal`, `Raza` | **Funciones de ventana** (`LAG() OVER (PARTITION BY id_animal ORDER BY fecha_pesaje)`) y `DATEDIFF` para calcular la ganancia total y la ganancia diaria de peso. |
+| **3** | **Eficiencia Reproductiva y Natalidad** | RF-04 | `Empadre`, `Animal` (doble alias), `Parto` | `LEFT JOIN` entre empadres y partos; muestra la fecha esperada de parto calculada por trigger y el porcentaje de supervivencia neonatal. |
+| **4** | **Mortalidad por Lote y Etapa** | | `Movimiento_Lote`, `Lote_Animal` | Procedimiento de reporte con `HAVING`, subconsulta y `TRY…CATCH`. *Por desarrollar.* |
+| **5** | **Ranking de Reproductores por Natalidad** | | `Empadre`, `Parto`, `Animal` | Procedimiento con cursor, `IF-ELSE` y `TRY…CATCH`. *Por desarrollar.* |
 
----
+##### Evidencia de ejecución
 
-#### B. Consultas de cada integrante
+> *Espacio reservado para las capturas de pantalla de ejecución y resultados de `alvaro.sql` en SQL Server Management Studio (SSMS).*
 
-> *Cada integrante completa su subsección con sus consultas adicionales (enunciado, código o referencia al archivo, captura del resultado e interpretación).*
+#### B. Mauricio – Agrícola, inventario, labores y siniestros
 
-##### B.1. Alvaro – Ganadería y genética
+- **Archivo:** [`mauricio.sql`](Capitulo_4_Implementacion_de_base_de_datos/scripts/04_consultas/mauricio.sql)
 
-##### B.2. Mauricio – Agrícola, inventario, labores y siniestros
+| N.º | Consulta | Requisitos | Tablas involucradas | Técnica T-SQL y lógica desarrollada |
+| :---: | :--- | :--- | :--- | :--- |
+| **6** | **Control de Stock Actual y Alertas de Reposición** | RF-02 | `Insumo`, `Empresa`, `Categoria_Insumo`, `Kardex_Inventario` | Agregación condicional (`SUM(CASE ...)`) con `COALESCE(..., 0)`, de modo que un insumo sin movimientos aparece con stock 0 y en estado `REPONER STOCK`. |
+| **7** | **Trazabilidad y Costo de Insumos por Parcela y Ciclo** | RF-01, RF-02 | `Aplicacion_Insumo`, `Kardex_Inventario`, `Insumo`, `Ciclo_Siembra`, `Parcela`, `Especie_Cultivo` | Unión de varias tablas que calcula dosis aplicadas, costo total (`dosis_aplicada * costo_unitario`) y costo por hectárea sembrada. |
+| **8** | **Productividad Laboral y Cumplimiento de Planificación** | RF-08 | `Trabajador`, `Registro_Labor`, `Planificacion_Actividad` | Subconsultas agregadas unidas por `LEFT JOIN` para cruzar horas trabajadas con tareas programadas, completadas y vencidas. |
+| **9** | **Pérdidas por Siniestro por Cultivo y Temporada** | | `Evento_Siniestro`, `Tipo_Siniestro`, `Afectacion_Siniestro`, `Ciclo_Siembra`, `Especie_Cultivo` | Procedimiento de reporte con `HAVING`, subconsulta y `TRY…CATCH`. *Por desarrollar.* |
+| **10** | **Costo por Hectárea Recorriendo Parcelas** | | `Parcela`, `Ciclo_Siembra`, `Aplicacion_Insumo`, `Kardex_Inventario` | Procedimiento con cursor, `IF-ELSE` y `TRY…CATCH`. *Por desarrollar.* |
 
-##### B.3. Renzo – Sanidad, alimentación e incidencias
+##### Evidencia de ejecución
 
-##### B.4. José – Ventas y gerencial
+> *Espacio reservado para las capturas de pantalla de ejecución y resultados de `mauricio.sql` en SQL Server Management Studio (SSMS).*
 
----
+#### C. Renzo – Sanidad, alimentación e incidencias
 
-#### C. Medición y Optimización del Rendimiento
+- **Archivo:** [`renzo.sql`](Capitulo_4_Implementacion_de_base_de_datos/scripts/04_consultas/renzo.sql)
+
+| N.º | Consulta | Requisitos | Tablas involucradas | Técnica T-SQL y lógica desarrollada |
+| :---: | :--- | :--- | :--- | :--- |
+| **11** | **Historial Clínico y Tratamientos Sanitarios** | RF-06 | `Diagnostico`, `Animal`, `Lote_Animal`, `Enfermedad`, `Especie_Animal`, `Tratamiento_Sanitario`, `Aplicacion_Insumo`, `Kardex_Inventario`, `Insumo`, `Trabajador` | Diagnósticos individuales y brotes en lote; el medicamento y la dosis se obtienen del inventario (`Aplicacion_Insumo` → `Kardex_Inventario` → `Insumo`). |
+| **12** | **Desviación del Consumo frente a la Ración Recomendada** | RF-07 | `Consumo_Alimentacion`, `Racion_Dieta`, `Animal`, `Lote_Animal`, `Corral`, `Movimiento_Lote` | CTE que convierte gramos a kilogramos y multiplica la ración por animal por los animales que tenía el lote ese día (cantidad actual más salidas posteriores) para medir la variación. |
+| **13** | **Brotes por Poza o Lote** | | `Diagnostico`, `Lote_Animal`, `Corral`, `Enfermedad` | Procedimiento de reporte con `HAVING`, subconsulta y `TRY…CATCH`. *Por desarrollar.* |
+| **14** | **Costo Sanitario por Especie** | | `Especie_Animal`, `Tratamiento_Sanitario`, `Aplicacion_Insumo`, `Kardex_Inventario` | Procedimiento con cursor, `IF-ELSE` y `TRY…CATCH`. *Por desarrollar.* |
+| **15** | **Incidencias Abiertas por Responsable** | | `Incidencia`, `Tipo_Incidencia`, `Trabajador` | *Por desarrollar.* |
+
+##### Evidencia de ejecución
+
+> *Espacio reservado para las capturas de pantalla de ejecución y resultados de `renzo.sql` en SQL Server Management Studio (SSMS).*
+
+#### D. José – Ventas y gerencial
+
+- **Archivo:** [`jose.sql`](Capitulo_4_Implementacion_de_base_de_datos/scripts/04_consultas/jose.sql)
+
+| N.º | Consulta | Requisitos | Tablas involucradas | Técnica T-SQL y lógica desarrollada |
+| :---: | :--- | :--- | :--- | :--- |
+| **16** | **Ingresos Comerciales por Línea de Producto** | RF-08, RF-09 | `Venta`, `Detalle_Venta` | Clasificación con `CASE` sobre las columnas exclusivas (`id_animal`, `id_lote_animal`, `id_cosecha`) para totalizar comprobantes, volúmenes e ingresos de ventas pagadas. |
+| **17** | **Resumen Ejecutivo Multiempresa** | RF-08, RF-11 | `Empresa`, `Parcela`, `Animal`, `Lote_Animal`, `Venta`, `Alerta` | Subconsultas correlacionadas por empresa: parcelas, animales vivos, lotes activos, animales en lotes, ventas acumuladas y alertas pendientes. |
+| **18** | **Clientes Más Rentables** | | `Cliente`, `Venta`, `Detalle_Venta` | Procedimiento de reporte con `HAVING`, subconsulta y `TRY…CATCH`. *Por desarrollar.* |
+| **19** | **Reporte Mensual por Empresa** | | `Empresa`, `Venta`, `Reporte_Diario`, `Alerta` | Procedimiento con cursor, `IF-ELSE` y `TRY…CATCH`. *Por desarrollar.* |
+| **20** | **Margen por Línea de Producto** | | `Venta`, `Detalle_Venta` | *Por desarrollar.* |
+
+##### Evidencia de ejecución
+
+> *Espacio reservado para las capturas de pantalla de ejecución y resultados de `jose.sql` en SQL Server Management Studio (SSMS).*
+
+#### E. Medición y optimización del rendimiento
+
+Esta sección es la evidencia del análisis de los planes de ejecución y de la optimización de consultas. Se realiza al final, después de capturar los resultados de las consultas con los datos de prueba, porque la carga masiva cambia los totales.
 
 Cada integrante mide al menos una de sus consultas con el volumen de datos de `05_carga_masiva_rendimiento.sql`:
 
@@ -1347,6 +1849,79 @@ Cada integrante mide al menos una de sus consultas con el volumen de datos de `0
 | Mauricio | | | | | |
 | Renzo | | | | | |
 | José | | | | | |
+
+Al terminar, se vuelven a ejecutar los scripts 01, 02 y 03 para regresar a los datos de prueba.
+
+##### Evidencia de la medición
+
+Cada integrante adjunta dos capturas de SSMS: una antes y otra después de crear el índice. Cada captura muestra el plan de ejecución real y la pestaña **Mensajes** con las lecturas lógicas y los tiempos de `SET STATISTICS IO, TIME`.
+
+> *Espacio reservado para las capturas de Alvaro: plan de ejecución y estadísticas antes y después del índice.*
+
+> *Espacio reservado para las capturas de Mauricio: plan de ejecución y estadísticas antes y después del índice.*
+
+> *Espacio reservado para las capturas de Renzo: plan de ejecución y estadísticas antes y después del índice.*
+
+> *Espacio reservado para las capturas de José: plan de ejecución y estadísticas antes y después del índice.*
+
+---
+
+### 4.4.2. Consultas para la base de datos no relacional
+
+- **Base de datos:** `AgriTechNoSQL`, con las colecciones descritas en la sección 3.4.
+- **Prerrequisito:** haber ejecutado `01_creacion_colecciones.js` y `02_carga_datos.js` descritos en la sección 4.3.2.
+- **Ejecución:** las consultas usan la sintaxis de **mongosh** y se ejecutan en la pestaña MONGOSH de MongoDB Compass.
+
+Cada integrante implementa tres consultas sobre la colección de su área.
+
+#### A. Alvaro – `historial_animal`
+
+| N.º | Consulta | Técnica y lógica desarrollada |
+| :---: | :--- | :--- |
+| **1** | **Animales tratados por una enfermedad en los últimos meses** | *Por desarrollar.* |
+| **2** | **Ganancia de peso promedio por raza** | *Por desarrollar.* |
+| **3** | **Ancestros de un animal hasta varias generaciones** | *Por desarrollar.* |
+
+##### Evidencia de ejecución
+
+> *Espacio reservado para las capturas de pantalla de ejecución y resultados en MongoDB Compass.*
+
+#### B. Mauricio – `bitacora_campo`
+
+| N.º | Consulta | Técnica y lógica desarrollada |
+| :---: | :--- | :--- |
+| **4** | **Siniestros por tipo y mes con la pérdida total** | *Por desarrollar.* |
+| **5** | **Registros de bitácora con helada (temperatura bajo 0 °C) y fotos adjuntas** | *Por desarrollar.* |
+| **6** | **Las 5 parcelas más afectadas por siniestros** | *Por desarrollar.* |
+
+##### Evidencia de ejecución
+
+> *Espacio reservado para las capturas de pantalla de ejecución y resultados en MongoDB Compass.*
+
+#### C. Renzo – `incidencias`
+
+| N.º | Consulta | Técnica y lógica desarrollada |
+| :---: | :--- | :--- |
+| **7** | **Incidencias abiertas agrupadas por prioridad** | *Por desarrollar.* |
+| **8** | **Tiempo promedio de resolución por tipo de incidencia** | *Por desarrollar.* |
+| **9** | **Incidencias con más comentarios o que contienen una palabra clave** | *Por desarrollar.* |
+
+##### Evidencia de ejecución
+
+> *Espacio reservado para las capturas de pantalla de ejecución y resultados en MongoDB Compass.*
+
+#### D. José – `reportes_diarios`
+
+| N.º | Consulta | Técnica y lógica desarrollada |
+| :---: | :--- | :--- |
+| **10** | **Evolución diaria de ventas por empresa en un rango de fechas** | *Por desarrollar.* |
+| **11** | **Productos más vendidos en los reportes** | *Por desarrollar.* |
+| **12** | **Días con alertas críticas por encima de un umbral** | *Por desarrollar.* |
+
+##### Evidencia de ejecución
+
+> *Espacio reservado para las capturas de pantalla de ejecución y resultados en MongoDB Compass.*
+
 
 # Bibliografía
 

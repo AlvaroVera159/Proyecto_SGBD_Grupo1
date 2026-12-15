@@ -4,9 +4,9 @@
 -- INTEGRANTE: Mauricio
 -- ÁREA: Agrícola, inventario, labores y siniestros
 -- CONTENIDO:
---   Consulta 2. Control de stock y alertas de reposición (RF-02)
---   Consulta 3. Trazabilidad y costo de insumos por parcela y ciclo (RF-01, RF-02)
---   Consulta 9. Productividad laboral y cumplimiento de planificación (RF-08)
+--   Consulta 6. Control de stock y alertas de reposición (RF-02)
+--   Consulta 7. Trazabilidad y costo de insumos por parcela y ciclo (RF-01, RF-02)
+--   Consulta 8. Productividad laboral y cumplimiento de planificación (RF-08)
 --   Plantillas de las consultas nuevas y de la medición de rendimiento
 -- PRERREQUISITO: scripts 01, 02 y 03 ejecutados
 -- =============================================================================
@@ -15,7 +15,7 @@ USE AgriTechDB;
 GO
 
 -- -----------------------------------------------------------------------------
--- Consulta 2: Control de stock actual y alertas de reposición
+-- Consulta 6: Control de stock actual y alertas de reposición
 -- Stock = ENTRADAS - SALIDAS - MERMAS del Kardex.
 -- Corrección: un insumo sin movimientos tiene stock 0 (no NULL), por eso
 -- se usa COALESCE en ambas expresiones; así aparece como "REPONER STOCK".
@@ -42,7 +42,7 @@ ORDER BY estado_alerta, i.nombre_insumo;
 GO
 
 -- -----------------------------------------------------------------------------
--- Consulta 3: Trazabilidad y costo de insumos aplicados por parcela y ciclo
+-- Consulta 7: Trazabilidad y costo de insumos aplicados por parcela y ciclo
 -- Une cada ciclo con las aplicaciones de fertilizantes y semillas (que salen
 -- del Kardex) y calcula el costo total y por hectárea sembrada.
 -- -----------------------------------------------------------------------------
@@ -70,7 +70,7 @@ ORDER BY p.nombre_parcela, costo_total_soles DESC;
 GO
 
 -- -----------------------------------------------------------------------------
--- Consulta 9: Productividad laboral y cumplimiento de la planificación
+-- Consulta 8: Productividad laboral y cumplimiento de la planificación
 -- Cruza las horas registradas con las tareas programadas y su estado.
 -- Las tareas "Vencida" las marca sp_Generar_Alertas_Programadas.
 -- -----------------------------------------------------------------------------
@@ -107,7 +107,7 @@ GO
 -- =============================================================================
 
 /* -----------------------------------------------------------------------------
--- Consulta nueva 1: Pérdidas por siniestro por cultivo y temporada
+-- Consulta 9 (nueva): Pérdidas por siniestro por cultivo y temporada
 -- Plantilla: procedimiento de reporte con HAVING, subconsulta y TRY...CATCH
 -- Datos útiles: Evento_Siniestro, Tipo_Siniestro, Afectacion_Siniestro,
 --               Ciclo_Siembra, Especie_Cultivo
@@ -140,7 +140,7 @@ GO
 ----------------------------------------------------------------------------- */
 
 /* -----------------------------------------------------------------------------
--- Consulta nueva 2: Costo por hectárea recorriendo parcelas
+-- Consulta 10 (nueva): Costo por hectárea recorriendo parcelas
 -- Plantilla: procedimiento con CURSOR, IF-ELSE y TRY...CATCH
 -- Datos útiles: Parcela, Ciclo_Siembra, Aplicacion_Insumo, Kardex_Inventario
 -- -----------------------------------------------------------------------------
@@ -177,7 +177,6 @@ END;
 GO
 ----------------------------------------------------------------------------- */
 
--- Consultas nuevas 3 a 5: agregar aquí siguiendo el mismo formato.
 
 -- =============================================================================
 -- MEDICIÓN Y OPTIMIZACIÓN (plantilla)

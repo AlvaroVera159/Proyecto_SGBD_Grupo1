@@ -4,8 +4,8 @@
 -- INTEGRANTE: José
 -- ÁREA: Ventas y gerencial
 -- CONTENIDO:
---   Consulta 8.  Ingresos comerciales por línea de producto (RF-08, RF-09)
---   Consulta 10. Resumen ejecutivo multiempresa (RF-08, RF-11)
+--   Consulta 16.  Ingresos comerciales por línea de producto (RF-08, RF-09)
+--   Consulta 17. Resumen ejecutivo multiempresa (RF-08, RF-11)
 --   Plantillas de las consultas nuevas y de la medición de rendimiento
 -- PRERREQUISITO: scripts 01, 02 y 03 ejecutados
 -- =============================================================================
@@ -14,7 +14,7 @@ USE AgriTechDB;
 GO
 
 -- -----------------------------------------------------------------------------
--- Consulta 8: Ingresos comerciales por línea de producto
+-- Consulta 16: Ingresos comerciales por línea de producto
 -- Agrupa las ventas pagadas en animales individuales, lotes y cosechas.
 -- El subtotal es una columna calculada (cantidad * precio_unitario).
 -- -----------------------------------------------------------------------------
@@ -38,7 +38,7 @@ ORDER BY ingresos_totales_soles DESC;
 GO
 
 -- -----------------------------------------------------------------------------
--- Consulta 10: Resumen ejecutivo multiempresa
+-- Consulta 17: Resumen ejecutivo multiempresa
 -- Indicadores consolidados de cada fundo registrado en la plataforma.
 -- Corrección: Lote_Animal.estado es texto ('Activo' / 'Cerrado').
 -- -----------------------------------------------------------------------------
@@ -68,7 +68,7 @@ GO
 -- =============================================================================
 
 /* -----------------------------------------------------------------------------
--- Consulta nueva 1: Clientes más rentables
+-- Consulta 18 (nueva): Clientes más rentables
 -- Plantilla: procedimiento de reporte con HAVING, subconsulta y TRY...CATCH
 -- Datos útiles: Cliente, Venta, Detalle_Venta
 -- -----------------------------------------------------------------------------
@@ -100,7 +100,7 @@ GO
 ----------------------------------------------------------------------------- */
 
 /* -----------------------------------------------------------------------------
--- Consulta nueva 2: Reporte mensual por empresa
+-- Consulta 19 (nueva): Reporte mensual por empresa
 -- Plantilla: procedimiento con CURSOR, IF-ELSE y TRY...CATCH
 -- Datos útiles: Empresa, Venta, Reporte_Diario, Alerta
 -- (Ver como referencia dbo.sp_Generar_Reporte_Diario en el script 02)
@@ -142,7 +142,7 @@ END;
 GO
 ----------------------------------------------------------------------------- */
 
--- Consultas nuevas 3 a 5: agregar aquí siguiendo el mismo formato
+-- Consulta 20 (nueva): Margen por línea de producto. Agregar aquí siguiendo el mismo formato.
 -- (por ejemplo, margen por línea de producto).
 
 -- =============================================================================
