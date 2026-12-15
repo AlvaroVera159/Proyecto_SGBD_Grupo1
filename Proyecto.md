@@ -1452,7 +1452,7 @@ Tras evaluar las alternativas frente a los requerimientos de la plataforma **Agr
 #### D. Evidencia de Implementación del SGBD
 A continuación, se presenta la evidencia de la instancia de base de datos relacional creada y conectada en **Microsoft SQL Server**:
 
-![Instancia de Base de Datos en SQL Server](evidencia_sql_server.png)
+![Instancia de Base de Datos en SQL Server](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_sql_server.png)
 
 ### 4.1.2. Evaluación y elección del sistema de gestión de base de datos no relacional
 
@@ -1502,7 +1502,7 @@ A continuación se presenta la evidencia de la instalación local de **MongoDB**
 
 > *Espacio reservado para la captura de la instalación de MongoDB: versión de `mongod`, conexión de MongoDB Compass a `localhost:27017` y base `AgriTechNoSQL` con sus cuatro colecciones.*
 
-<!-- ![Evidencia de instalación de MongoDB](Capitulo_4_Implementacion_de_base_de_datos/evidencia_mongodb_instalacion.png) -->
+<!-- ![Evidencia de instalación de MongoDB](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_mongodb_instalacion.png) -->
 
 ## 4.2. Diagramas de datos
 
@@ -1552,11 +1552,11 @@ En esta sección se resume la materialización física de la arquitectura relaci
 
 El código PlantUML del diagrama se encuentra en [`AgriTechDB_Fisico.puml`](Capitulo_4_Implementacion_de_base_de_datos/diagramas/AgriTechDB_Fisico.puml).
 
-![Diagrama Entidad-Relación Físico - AgriTechDB](Capitulo_4_Implementacion_de_base_de_datos/AgriTechDB_ERD_Fisico.svg)
+![Diagrama Entidad-Relación Físico - AgriTechDB](Capitulo_4_Implementacion_de_base_de_datos/imagenes/AgriTechDB_ERD_Fisico.svg)
 
 #### E. Evidencia de Implementación del Diagrama Físico
 
-![Evidencia del Diagrama Físico en SQL Server](Capitulo_4_Implementacion_de_base_de_datos/evidencia_diagrama_fisico.png)
+![Evidencia del Diagrama Físico en SQL Server](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_diagrama_fisico.png)
 
 ### 4.2.2. Diagrama de documentos (Hackolade)
 
@@ -1597,11 +1597,11 @@ El diagrama de documentos se obtiene directamente de la base con la opción de i
 
 El diagrama muestra las dos relaciones añadidas: `genealogia.padre` y `genealogia.madre` aparecen marcadas como `fk` y unidas por su línea de relación con `historial_animal.codigo`.
 
-<!-- ![Evidencia de Hackolade](Capitulo_4_Implementacion_de_base_de_datos/evidencia_hackolade_mongodb.png) -->
+<!-- ![Evidencia de Hackolade](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_hackolade_mongodb.png) -->
 
 ## 4.3. Scripts de creación de la base de datos
 
-En esta sección se documentan los scripts desarrollados para implementar las dos bases de datos del proyecto: los scripts **T-SQL (Microsoft SQL Server)** de la base relacional **`AgriTechDB`**, con su lógica automática (triggers y procedimientos) y la carga de datos de prueba, y los scripts **mongosh (MongoDB)** de la base no relacional **`AgriTechNoSQL`**. Los scripts se encuentran separados en archivos independientes dentro de la carpeta [`scripts/`](Capitulo_4_Implementacion_de_base_de_datos/scripts/) y de su subcarpeta [`scripts/mongodb/`](Capitulo_4_Implementacion_de_base_de_datos/scripts/mongodb/).
+En esta sección se documentan los scripts desarrollados para implementar las dos bases de datos del proyecto: los scripts **T-SQL (Microsoft SQL Server)** de la base relacional **`AgriTechDB`**, con su lógica automática (triggers y procedimientos) y la carga de datos de prueba, y los scripts **mongosh (MongoDB)** de la base no relacional **`AgriTechNoSQL`**. Los scripts se encuentran separados en archivos independientes dentro de la carpeta [`scripts/`](Capitulo_4_Implementacion_de_base_de_datos/scripts/) y de sus subcarpetas [`scripts/sqlserver/`](Capitulo_4_Implementacion_de_base_de_datos/scripts/sqlserver/) y [`scripts/mongodb/`](Capitulo_4_Implementacion_de_base_de_datos/scripts/mongodb/).
 
 ---
 
@@ -1611,12 +1611,12 @@ En esta sección se documentan los scripts desarrollados para implementar las do
 
 | Orden | Archivo | Contenido |
 | :---: | :--- | :--- |
-| 1 | [`01_creacion_esquema_agritech.sql`](Capitulo_4_Implementacion_de_base_de_datos/scripts/01_creacion_esquema_agritech.sql) | Crea la base `AgriTechDB`, las 41 tablas, sus restricciones y la seguridad a nivel de fila (RLS) |
-| 2 | [`02_triggers_procedimientos.sql`](Capitulo_4_Implementacion_de_base_de_datos/scripts/02_triggers_procedimientos.sql) | Funciones, 20 triggers y 2 procedimientos almacenados |
-| 3 | [`03_carga_datos_agritech.sql`](Capitulo_4_Implementacion_de_base_de_datos/scripts/03_carga_datos_agritech.sql) | Datos de prueba de 3 empresas (junio a diciembre de 2026) y primera ejecución del proceso diario |
+| 1 | [`sqlserver/01_creacion_esquema_agritech.sql`](Capitulo_4_Implementacion_de_base_de_datos/scripts/sqlserver/01_creacion_esquema_agritech.sql) | Crea la base `AgriTechDB`, las 41 tablas, sus restricciones y la seguridad a nivel de fila (RLS) |
+| 2 | [`sqlserver/02_triggers_procedimientos.sql`](Capitulo_4_Implementacion_de_base_de_datos/scripts/sqlserver/02_triggers_procedimientos.sql) | Funciones, 20 triggers y 2 procedimientos almacenados |
+| 3 | [`sqlserver/03_carga_datos_agritech.sql`](Capitulo_4_Implementacion_de_base_de_datos/scripts/sqlserver/03_carga_datos_agritech.sql) | Datos de prueba de 3 empresas (junio a diciembre de 2026) y primera ejecución del proceso diario |
 | 4 | [`04_consultas/`](Capitulo_4_Implementacion_de_base_de_datos/scripts/04_consultas/) | Consultas de cada integrante (sección 4.4) |
-| 5 (opcional) | [`05_carga_masiva.sql`](Capitulo_4_Implementacion_de_base_de_datos/scripts/05_carga_masiva.sql) | Crea la base `AgriTechDB_Masiva` con los datos de prueba multiplicados por 1000, para medir consultas y comparar con MongoDB |
-| — | [`06_programar_reporte_diario.bat`](Capitulo_4_Implementacion_de_base_de_datos/scripts/06_programar_reporte_diario.bat) | Ejecución diaria automática de las alertas programadas y del reporte diario |
+| 5 (opcional) | [`sqlserver/05_carga_masiva.sql`](Capitulo_4_Implementacion_de_base_de_datos/scripts/sqlserver/05_carga_masiva.sql) | Crea la base `AgriTechDB_Masiva` con los datos de prueba multiplicados por 1000, para medir consultas y comparar con MongoDB |
+| — | [`sqlserver/06_programar_reporte_diario.bat`](Capitulo_4_Implementacion_de_base_de_datos/scripts/sqlserver/06_programar_reporte_diario.bat) | Ejecución diaria automática de las alertas programadas y del reporte diario |
 
 Los scripts se ejecutan en SQL Server Management Studio conectándose a la instancia `localhost` (o desde consola con `sqlcmd -S localhost -E -I -i <archivo>`). El script 01 elimina y vuelve a crear la base, por lo que toda la secuencia puede repetirse desde cero.
 
@@ -1624,7 +1624,7 @@ Los scripts se ejecutan en SQL Server Management Studio conectándose a la insta
 
 #### A. Script de Creación del Esquema (DDL)
 
-- **Archivo fuente:** [`scripts/01_creacion_esquema_agritech.sql`](Capitulo_4_Implementacion_de_base_de_datos/scripts/01_creacion_esquema_agritech.sql)
+- **Archivo fuente:** [`scripts/sqlserver/01_creacion_esquema_agritech.sql`](Capitulo_4_Implementacion_de_base_de_datos/scripts/sqlserver/01_creacion_esquema_agritech.sql)
 - **Base de datos creada:** `AgriTechDB`
 
 El script crea las **41 tablas** en orden de dependencias, con 90 llaves foráneas y las restricciones `CHECK`, `UNIQUE` y `DEFAULT` detalladas en la sección 4.2.1:
@@ -1658,13 +1658,13 @@ SELECT * FROM dbo.Animal;   -- solo devuelve animales de la empresa 2
 
 > *Espacio reservado para la captura de pantalla de compilación exitosa de `01_creacion_esquema_agritech.sql` en SQL Server Management Studio (SSMS), donde se vea el nombre del servidor y la base `AgriTechDB`.*
 
-<!-- ![Evidencia de compilación DDL](Capitulo_4_Implementacion_de_base_de_datos/evidencia_ddl_sql_server.png) -->
+<!-- ![Evidencia de compilación DDL](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_ddl_sql_server.png) -->
 
 ---
 
 #### B. Script de Triggers y Procedimientos Almacenados
 
-- **Archivo fuente:** [`scripts/02_triggers_procedimientos.sql`](Capitulo_4_Implementacion_de_base_de_datos/scripts/02_triggers_procedimientos.sql)
+- **Archivo fuente:** [`scripts/sqlserver/02_triggers_procedimientos.sql`](Capitulo_4_Implementacion_de_base_de_datos/scripts/sqlserver/02_triggers_procedimientos.sql)
 - **Prerrequisito:** `01_creacion_esquema_agritech.sql`
 
 Las reglas de negocio que involucran varias tablas (sección 2.2.3) no pueden validarse con un `CHECK`, por eso se implementan con triggers. Todos son `AFTER`, trabajan por conjuntos (`inserted` / `deleted`), y cuando una regla no se cumple lanzan un error con `THROW` (códigos 50001 a 50110), lo que revierte la operación completa.
@@ -1715,13 +1715,13 @@ Algunos triggers se encadenan: una venta de lote (`trg_DetalleVenta_Procesar`) o
 
 > *Espacio reservado para la captura de pantalla de la compilación exitosa de `02_triggers_procedimientos.sql` en SSMS.*
 
-<!-- ![Evidencia de triggers y procedimientos](Capitulo_4_Implementacion_de_base_de_datos/evidencia_triggers_sql_server.png) -->
+<!-- ![Evidencia de triggers y procedimientos](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_triggers_sql_server.png) -->
 
 ---
 
 #### C. Script de Carga de Datos de Prueba (DML)
 
-- **Archivo fuente:** [`scripts/03_carga_datos_agritech.sql`](Capitulo_4_Implementacion_de_base_de_datos/scripts/03_carga_datos_agritech.sql)
+- **Archivo fuente:** [`scripts/sqlserver/03_carga_datos_agritech.sql`](Capitulo_4_Implementacion_de_base_de_datos/scripts/sqlserver/03_carga_datos_agritech.sql)
 - **Prerrequisito:** scripts 01 y 02
 
 Los datos se insertan en el orden en que ocurren en el negocio, de modo que los triggers los procesan: el script **no** escribe los totales de venta, la cantidad actual de los lotes, las fechas esperadas de parto, los estados de parcelas y ciclos ni las alertas; todo ello lo calculan los triggers.
@@ -1740,13 +1740,13 @@ Los datos se insertan en el orden en que ocurren en el negocio, de modo que los 
 
 > *Espacio reservado para la captura de pantalla de la carga exitosa de `03_carga_datos_agritech.sql` en SSMS, incluyendo el reporte diario devuelto al final.*
 
-<!-- ![Evidencia de ejecución DML](Capitulo_4_Implementacion_de_base_de_datos/evidencia_dml_sql_server.png) -->
+<!-- ![Evidencia de ejecución DML](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_dml_sql_server.png) -->
 
 ---
 
 #### D. Carga Masiva (opcional)
 
-- **Archivo fuente:** [`scripts/05_carga_masiva.sql`](Capitulo_4_Implementacion_de_base_de_datos/scripts/05_carga_masiva.sql)
+- **Archivo fuente:** [`scripts/sqlserver/05_carga_masiva.sql`](Capitulo_4_Implementacion_de_base_de_datos/scripts/sqlserver/05_carga_masiva.sql)
 
 Copia 1000 veces los datos de prueba en otra base, `AgriTechDB_Masiva` (unas 335 000 filas), sin modificar `AgriTechDB`. Cada copia representa otras 3 empresas, por lo que los identificadores no se repiten y las empresas 1, 2 y 3 conservan sus datos originales. Se usa para medir el efecto de los índices (sección 4.4.1 E) y para comparar SQL Server con MongoDB (sección 4.4.3), que tiene una carga equivalente en `mongodb/04_carga_masiva.js`.
 
@@ -1754,7 +1754,7 @@ Copia 1000 veces los datos de prueba en otra base, `AgriTechDB_Masiva` (unas 335
 
 #### E. Programación del Reporte Diario
 
-SQL Server Express no incluye SQL Server Agent, por lo que el proceso diario se programa con el **Programador de tareas de Windows**. El archivo [`06_programar_reporte_diario.bat`](Capitulo_4_Implementacion_de_base_de_datos/scripts/06_programar_reporte_diario.bat) ejecuta ambos procedimientos con `sqlcmd` y guarda un registro en `scripts/logs/`. La tarea se crea una sola vez con:
+SQL Server Express no incluye SQL Server Agent, por lo que el proceso diario se programa con el **Programador de tareas de Windows**. El archivo [`sqlserver/06_programar_reporte_diario.bat`](Capitulo_4_Implementacion_de_base_de_datos/scripts/sqlserver/06_programar_reporte_diario.bat) ejecuta ambos procedimientos con `sqlcmd` y guarda un registro en `scripts/sqlserver/logs/`. La tarea se crea una sola vez con:
 
 ```bat
 schtasks /Create /SC DAILY /ST 06:00 /TN "AgriTech_ReporteDiario" /TR "\"<ruta>\06_programar_reporte_diario.bat\""
@@ -1802,7 +1802,7 @@ Al terminar, el script lista cada colección con su validador y sus índices.
 
 ##### Evidencia de Ejecución del Script de Creación
 
-![Evidencia de creación de colecciones](Capitulo_4_Implementacion_de_base_de_datos/evidencia_mongodb_creacion.png)
+![Evidencia de creación de colecciones](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_mongodb_creacion.png)
 
 ---
 
@@ -1830,7 +1830,7 @@ Los indicadores de `reportes_diarios` siguen la línea de tiempo de los datos de
 
 ##### Evidencia de Ejecución del Script de Carga
 
-![Evidencia de carga de datos en MongoDB](Capitulo_4_Implementacion_de_base_de_datos/evidencia_mongodb_carga.png)
+![Evidencia de carga de datos en MongoDB](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_mongodb_carga.png)
 
 ---
 
@@ -1843,7 +1843,7 @@ El script copia documentos válidos, les cambia un campo e intenta insertarlos. 
 
 ##### Evidencia de la Prueba de Validadores
 
-![Evidencia de prueba de validadores](Capitulo_4_Implementacion_de_base_de_datos/evidencia_mongodb_validadores.png)
+![Evidencia de prueba de validadores](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_mongodb_validadores.png)
 
 ## 4.4. Consultas
 
@@ -1876,31 +1876,31 @@ Las consultas marcadas como *por desarrollar* tienen una plantilla comentada en 
 
 **Consulta 1. Árbol genealógico y detección de consanguinidad**
 
-![Resultado de la consulta 1](Capitulo_4_Implementacion_de_base_de_datos/evidencia_consulta1.png)
+![Resultado de la consulta 1](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_consulta1.png)
 
 `VAC-001` aparece en la generación 2 de los ancestros de `VAC-005`: es su abuelo, por lo que el cruce se marca con riesgo de consanguinidad.
 
 **Consulta 2. Evolución de ganancia de peso**
 
-![Resultado de la consulta 2](Capitulo_4_Implementacion_de_base_de_datos/evidencia_consulta2.png)
+![Resultado de la consulta 2](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_consulta2.png)
 
 `VAC-005` tiene la mayor ganancia diaria (0.903 kg/día en el primer intervalo), aunque baja hasta 0.700 kg/día en el último. El primer pesaje de cada animal muestra `NULL` porque no hay uno anterior con qué comparar.
 
 **Consulta 3. Eficiencia reproductiva y natalidad**
 
-![Resultado de la consulta 3](Capitulo_4_Implementacion_de_base_de_datos/evidencia_consulta3.png)
+![Resultado de la consulta 3](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_consulta3.png)
 
 De los cuatro empadres, uno ya tiene parto: una cría viva, nacida dos días antes de la fecha esperada. Los otros tres siguen en gestación.
 
 **Consulta 4. Mortalidad por lote y etapa**
 
-![Resultado de la consulta 4](Capitulo_4_Implementacion_de_base_de_datos/evidencia_consulta4.png)
+![Resultado de la consulta 4](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_consulta4.png)
 
 La tasa general de la empresa 1 es 6.67 % (9 muertes de 135 animales). La superan el lote de recría `LOTE-CUY-2026-03` (11.43 %, todas las muertes por un siniestro) y el lote de engorde `LOTE-CUY-2026-01` (8.33 %, sin muertes por siniestro).
 
 **Consulta 5. Ranking de reproductores por natalidad**
 
-![Resultado de la consulta 5](Capitulo_4_Implementacion_de_base_de_datos/evidencia_consulta5.png)
+![Resultado de la consulta 5](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_consulta5.png)
 
 En la empresa 1, `VAC-004` obtiene la clasificación Alto y `VAC-001` no tiene puesto porque su único empadre sigue en gestación. En la empresa 2, `CUY-001` queda en Medio por su supervivencia de 87.50 % (7 crías vivas y 1 muerta).
 
@@ -1935,31 +1935,31 @@ En la empresa 1, `VAC-004` obtiene la clasificación Alto y `VAC-001` no tiene p
 
 **Consulta 6. Control de stock actual y alertas de reposición**
 
-![Resultado de la consulta 6](Capitulo_4_Implementacion_de_base_de_datos/evidencia_consulta6.png)
+![Resultado de la consulta 6](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_consulta6.png)
 
 Dos de los seis insumos de la empresa 1 deben reponerse: la urea, con 7 sacos frente a un mínimo de 10, y el concentrado para cuyes, que está justo en su mínimo de 50 kg.
 
 **Consulta 7. Trazabilidad y costo de insumos por parcela y ciclo**
 
-![Resultado de la consulta 7](Capitulo_4_Implementacion_de_base_de_datos/evidencia_consulta7.png)
+![Resultado de la consulta 7](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_consulta7.png)
 
 El ciclo de maíz chala de Hectárea 1 acumula S/ 2295 en insumos: S/ 1740 de urea y S/ 555 de semilla. El costo por hectárea es igual al costo total porque se sembró 1 hectárea.
 
 **Consulta 8. Productividad laboral y cumplimiento de la planificación**
 
-![Resultado de la consulta 8](Capitulo_4_Implementacion_de_base_de_datos/evidencia_consulta8.png)
+![Resultado de la consulta 8](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_consulta8.png)
 
 Luis Ramos registra más horas (15.50) y tiene una de sus dos tareas completada y la otra vencida. Rosa Paucar tiene dos tareas programadas, todavía sin vencer. El administrador y la veterinaria no tienen labores ni tareas asignadas.
 
 **Consulta 9. Pérdidas por siniestro por cultivo y temporada**
 
-![Resultado de la consulta 9](Capitulo_4_Implementacion_de_base_de_datos/evidencia_consulta9.png)
+![Resultado de la consulta 9](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_consulta9.png)
 
 En 2026, la plaga de insectos en el maíz chala causó una pérdida de S/ 1500, por encima del promedio por afectación de la empresa 1. Los demás siniestros no superan ese promedio, por lo que el `HAVING` los excluye.
 
 **Consulta 10. Costo por hectárea recorriendo parcelas**
 
-![Resultado de la consulta 10](Capitulo_4_Implementacion_de_base_de_datos/evidencia_consulta10.png)
+![Resultado de la consulta 10](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_consulta10.png)
 
 Hectárea 1 cuesta S/ 2295 por hectárea, por debajo del umbral de S/ 2500, y se clasifica como costo normal. Hectárea 2 y Hectárea 3 no tienen insumos aplicados.
 
@@ -2023,19 +2023,19 @@ Cada integrante adjunta cuatro capturas de SSMS, dos antes y dos después de cre
 
 Plan de ejecución antes del índice:
 
-![Plan de ejecución de la consulta 2 antes del índice](Capitulo_4_Implementacion_de_base_de_datos/evidencia_medicion2_plan_antes.png)
+![Plan de ejecución de la consulta 2 antes del índice](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_medicion2_plan_antes.png)
 
 Lecturas y tiempos antes del índice:
 
-![Estadísticas de la consulta 2 antes del índice](Capitulo_4_Implementacion_de_base_de_datos/evidencia_medicion2_mensajes_antes.png)
+![Estadísticas de la consulta 2 antes del índice](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_medicion2_mensajes_antes.png)
 
 Plan de ejecución después del índice:
 
-![Plan de ejecución de la consulta 2 después del índice](Capitulo_4_Implementacion_de_base_de_datos/evidencia_medicion2_plan_despues.png)
+![Plan de ejecución de la consulta 2 después del índice](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_medicion2_plan_despues.png)
 
 Lecturas y tiempos después del índice:
 
-![Estadísticas de la consulta 2 después del índice](Capitulo_4_Implementacion_de_base_de_datos/evidencia_medicion2_mensajes_despues.png)
+![Estadísticas de la consulta 2 después del índice](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_medicion2_mensajes_despues.png)
 
 Antes, el índice `UX_ControlPeso_Animal_Fecha` encontraba los 11 pesajes, pero no contenía el peso. SQL Server tenía que ir a la tabla una vez por cada pesaje (*Key Lookup*, "Búsqueda de claves"), que representaba el 54 % del costo del plan. El nuevo índice incluye `peso_registrado`, por lo que ese paso desaparece y las lecturas lógicas en `Control_Peso` bajan de 36 a 14 (61 % menos).
 
@@ -2045,19 +2045,19 @@ El tiempo transcurrido pasa de 119 ms a 92 ms y el de CPU, de 0 ms a 16 ms. Son 
 
 Plan de ejecución antes del índice:
 
-![Plan de ejecución de la consulta 6 antes del índice](Capitulo_4_Implementacion_de_base_de_datos/evidencia_medicion6_plan_antes.png)
+![Plan de ejecución de la consulta 6 antes del índice](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_medicion6_plan_antes.png)
 
 Lecturas y tiempos antes del índice:
 
-![Estadísticas de la consulta 6 antes del índice](Capitulo_4_Implementacion_de_base_de_datos/evidencia_medicion6_mensajes_antes.png)
+![Estadísticas de la consulta 6 antes del índice](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_medicion6_mensajes_antes.png)
 
 Plan de ejecución después del índice:
 
-![Plan de ejecución de la consulta 6 después del índice](Capitulo_4_Implementacion_de_base_de_datos/evidencia_medicion6_plan_despues.png)
+![Plan de ejecución de la consulta 6 después del índice](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_medicion6_plan_despues.png)
 
 Lecturas y tiempos después del índice:
 
-![Estadísticas de la consulta 6 después del índice](Capitulo_4_Implementacion_de_base_de_datos/evidencia_medicion6_mensajes_despues.png)
+![Estadísticas de la consulta 6 después del índice](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_medicion6_mensajes_despues.png)
 
 Antes del índice, SQL Server leía los 22 000 movimientos del Kardex (*Clustered Index Scan*, 55 % del costo del plan) para calcular el stock de 6 insumos. Con el índice va directo a los 14 movimientos de esos insumos (*Index Seek*). Las lecturas lógicas en `Kardex_Inventario` bajan de 227 a 12 (95 % menos), el tiempo de CPU, de 15 ms a 0 ms, y el tiempo transcurrido, de 147 ms a 72 ms.
 
@@ -2090,19 +2090,19 @@ Cada integrante implementa tres consultas sobre la colección de su área.
 
 **Consulta 1. Animales y lotes tratados por una enfermedad**
 
-![Resultado de la consulta NoSQL 1](Capitulo_4_Implementacion_de_base_de_datos/evidencia_consulta_nosql1.png)
+![Resultado de la consulta NoSQL 1](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_consulta_nosql1.png)
 
 Entre el 14/09/2026 y el 14/12/2026 hubo cuatro tratamientos por tres enfermedades. La Salmonelosis del lote `LOTE-CUY-2026-01` requirió dos: uno curativo a los 6 cuyes afectados y, al día siguiente, uno preventivo a 32.
 
 **Consulta 2. Ganancia de peso promedio por raza**
 
-![Resultado de la consulta NoSQL 2](Capitulo_4_Implementacion_de_base_de_datos/evidencia_consulta_nosql2.png)
+![Resultado de la consulta NoSQL 2](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_consulta_nosql2.png)
 
 Holstein promedia 596.7 g/día en tres registros; Corriedale, 87.1 g/día en uno; y Perú, 7.2 g/día en dos. Como cada raza es de una especie distinta, los valores sirven para seguir a cada una y no para compararlas entre sí.
 
 **Consulta 3. Ancestros de un animal**
 
-![Resultado de la consulta NoSQL 3](Capitulo_4_Implementacion_de_base_de_datos/evidencia_consulta_nosql3.png)
+![Resultado de la consulta NoSQL 3](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_consulta_nosql3.png)
 
 `VAC-005` tiene cuatro ancestros registrados en dos generaciones, todos vivos. `VAC-001` es su abuelo materno, lo que coincide con el riesgo de consanguinidad detectado en la consulta 1 de SQL Server.
 
@@ -2120,19 +2120,19 @@ Holstein promedia 596.7 g/día en tres registros; Corriedale, 87.1 g/día en uno
 
 **Consulta 4. Siniestros por tipo y mes con la pérdida total**
 
-![Resultado de la consulta NoSQL 4](Capitulo_4_Implementacion_de_base_de_datos/evidencia_consulta_nosql4.png)
+![Resultado de la consulta NoSQL 4](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_consulta_nosql4.png)
 
 Los cinco grupos muestran que la mayor pérdida corresponde a la helada de diciembre de 2026 (18450 soles en dos afectaciones), seguida por la plaga de insectos de noviembre (1500), la helada de noviembre (800), la sequía de octubre (300) y la granizada de diciembre (150).
 
 **Consulta 5. Registros de bitácora con helada (temperatura bajo 0 °C) y fotos adjuntas**
 
-![Resultado de la consulta NoSQL 5](Capitulo_4_Implementacion_de_base_de_datos/evidencia_consulta_nosql5.png)
+![Resultado de la consulta NoSQL 5](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_consulta_nosql5.png)
 
 Siete registros cumplen la condición: van del 01/08/2026 al 09/12/2026, todos con fotografías adjuntas (de 1 a 4) y temperaturas mínimas entre -1.5 °C y -5 °C; la helada de mayor impacto (Parcela Mantaro A, -5 °C) tiene 4 fotos.
 
 **Consulta 6. Las 5 parcelas más afectadas por siniestros**
 
-![Resultado de la consulta NoSQL 6](Capitulo_4_Implementacion_de_base_de_datos/evidencia_consulta_nosql6.png)
+![Resultado de la consulta NoSQL 6](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_consulta_nosql6.png)
 
 La Parcela Mantaro A (empresa 3) encabeza la lista con 18000 soles de pérdida (9000 por hectárea) y un daño promedio del 100 %; luego aparecen la Hectárea 1 y la Hectárea 2 de la empresa 1, y dos parcelas con 450 soles: Parcela Mantaro B (375 por hectárea) y Hectárea 1 de la empresa 2 (300 por hectárea).
 
@@ -2171,7 +2171,7 @@ La Parcela Mantaro A (empresa 3) encabeza la lista con 18000 soles de pérdida (
 Cada integrante ejecuta una misma consulta en ambos motores, sobre los mismos datos, y compara el resultado y el tiempo de respuesta.
 
 - **Datos:** los datos de prueba multiplicados por 1000, en bases separadas que no modifican las originales.
-- **SQL Server:** base `AgriTechDB_Masiva`, creada con [`05_carga_masiva.sql`](Capitulo_4_Implementacion_de_base_de_datos/scripts/05_carga_masiva.sql).
+- **SQL Server:** base `AgriTechDB_Masiva`, creada con [`sqlserver/05_carga_masiva.sql`](Capitulo_4_Implementacion_de_base_de_datos/scripts/sqlserver/05_carga_masiva.sql).
 - **MongoDB:** base `AgriTechNoSQL_Masiva`, creada con [`mongodb/04_carga_masiva.js`](Capitulo_4_Implementacion_de_base_de_datos/scripts/mongodb/04_carga_masiva.js). Se excluyen las incidencias y los siniestros que solo existen en MongoDB, para que ambos motores partan de los mismos datos.
 - **Archivos:** la comparativa está al final del `.sql` y del `.js` de cada integrante, en [`scripts/04_consultas/`](Capitulo_4_Implementacion_de_base_de_datos/scripts/04_consultas/).
 - **Medición:** cada consulta se ejecuta 6 veces, se descarta la primera y se anota la mediana del tiempo transcurrido. En SQL Server lo mide el propio servidor (`SET STATISTICS TIME`); en MongoDB se mide desde mongosh e incluye la entrega del resultado. Ambos motores se midieron en la misma computadora, con poca memoria libre, por lo que los tiempos son referenciales.
@@ -2206,13 +2206,13 @@ En MongoDB se mide además una segunda versión que usa `resumen_peso`, el campo
 
 Resultado y tiempo en SQL Server:
 
-![Resultado de la ganancia de peso por raza en SQL Server](Capitulo_4_Implementacion_de_base_de_datos/evidencia_comparativa_ganancia_sql_resultado.png)
+![Resultado de la ganancia de peso por raza en SQL Server](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_comparativa_ganancia_sql_resultado.png)
 
-![Tiempo de la ganancia de peso por raza en SQL Server](Capitulo_4_Implementacion_de_base_de_datos/evidencia_comparativa_ganancia_sql_tiempo.png)
+![Tiempo de la ganancia de peso por raza en SQL Server](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_comparativa_ganancia_sql_tiempo.png)
 
 Resultado y tiempos en MongoDB:
 
-![Ganancia de peso por raza en MongoDB](Capitulo_4_Implementacion_de_base_de_datos/evidencia_comparativa_ganancia_mongodb.png)
+![Ganancia de peso por raza en MongoDB](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_comparativa_ganancia_mongodb.png)
 
 | Motor | Tiempos de las 6 ejecuciones (ms) | Mediana sin la primera |
 | :--- | :--- | :---: |
@@ -2232,11 +2232,11 @@ La consulta suma la pérdida estimada y promedia el daño por tipo de siniestro.
 
 Resultado y tiempo en SQL Server:
 
-![Pérdida por tipo de siniestro en SQL Server](Capitulo_4_Implementacion_de_base_de_datos/evidencia_comparativa_siniestros_sql.png)
+![Pérdida por tipo de siniestro en SQL Server](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_comparativa_siniestros_sql.png)
 
 Resultado y tiempos en MongoDB:
 
-![Pérdida por tipo de siniestro en MongoDB](Capitulo_4_Implementacion_de_base_de_datos/evidencia_comparativa_siniestros_mongodb.png)
+![Pérdida por tipo de siniestro en MongoDB](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_comparativa_siniestros_mongodb.png)
 
 | Motor | Tiempos de las 6 ejecuciones (ms) | Mediana sin la primera |
 | :--- | :--- | :---: |

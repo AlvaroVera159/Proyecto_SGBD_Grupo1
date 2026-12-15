@@ -270,7 +270,7 @@ GO
 
 -- =============================================================================
 -- MEDICIÓN Y OPTIMIZACIÓN (Consulta 6 · Control de stock actual)
--- 1. Ejecutar antes 05_carga_masiva.sql, que crea la base AgriTechDB_Masiva.
+-- 1. Ejecutar antes sqlserver/05_carga_masiva.sql, que crea la base AgriTechDB_Masiva.
 -- 2. Activar el plan de ejecución real en SSMS (Ctrl + M).
 -- 3. Ejecutar la consulta 6 con SET STATISTICS IO, TIME ON y anotar las lecturas
 --    lógicas, el tiempo de CPU, el tiempo transcurrido y si el plan usa
@@ -303,7 +303,7 @@ SET STATISTICS IO, TIME OFF;
 -- =============================================================================
 -- COMPARATIVA SQL SERVER VS MONGODB (sección 4.4.3)
 -- Pérdida total por tipo de siniestro en parcelas
--- 1. Ejecutar antes 05_carga_masiva.sql, que crea la base AgriTechDB_Masiva.
+-- 1. Ejecutar antes sqlserver/05_carga_masiva.sql, que crea la base AgriTechDB_Masiva.
 -- 2. Seleccionar solo lo que está entre los símbolos de comentario y ejecutarlo
 --    6 veces. Descartar la primera y anotar la mediana del tiempo transcurrido.
 -- =============================================================================
