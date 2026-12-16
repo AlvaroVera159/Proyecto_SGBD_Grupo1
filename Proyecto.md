@@ -2206,7 +2206,7 @@ Cada integrante ejecuta una misma consulta en ambos motores, sobre los mismos da
 | :--- | :---: | :---: | :---: | :--- |
 | Alvaro | Sí | 320 ms | 81 ms | MongoDB (unas 4 veces) |
 | Mauricio | Sí | 27 ms | 45 ms | SQL Server (unas 1.7 veces) |
-| Renzo | *(completar)* | *(completar)* | *(completar)* | *(completar)* |
+| Renzo | Sí | 3 ms | 2 ms | MongoDB (1 ms de diferencia; empate técnico) |
 | José | *(completar)* | *(completar)* | *(completar)* | *(completar)* |
 
 #### A. Alvaro – Ganancia de peso promedio por raza
@@ -2266,7 +2266,22 @@ Resultado y tiempos en MongoDB:
 
 ##### Evidencia de ejecución
 
-> *Espacio reservado para las capturas de Renzo: resultado y tiempos en SSMS, salida de MongoDB Compass y conclusión.*
+Resultado y tiempo en SQL Server:
+
+![Incidencias no cerradas por prioridad en SQL Server](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_comparativa_incidencias_sql_resultado.jpg)
+
+![Tiempos de incidencias no cerradas por prioridad en SQL Server](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_comparativa_incidencias_sql_mensajes.jpg)
+
+| Motor | Tiempos de las 6 ejecuciones (ms) | Mediana sin la primera |
+| :--- | :--- | :---: |
+| SQL Server | 1, 0, 3, 3, 5, 1 | **3 ms** |
+| MongoDB | 7, 2, 2, 3, 4, 2 | **2 ms** |
+
+Resultado y tiempos en MongoDB:
+
+![Incidencias no cerradas por prioridad en MongoDB](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_comparativa_incidencias_mongodb.jpg)
+
+**Conclusión.** Ambos motores devuelven exactamente el mismo resultado (1 000 incidencias abiertas o en atención para cada prioridad: `Alta`, `Crítica` y `Media`). En rendimiento hay prácticamente un empate técnico (**2 ms** en MongoDB frente a **3 ms** en SQL Server), ya que ambos cuentan con un índice sobre `(estado, prioridad)` y trabajan sobre 5 000 registros/documentos. MongoDB resulta más práctico cuando se requiere consultar además el hilo de comentarios o adjuntos en un solo documento, mientras que SQL Server garantiza integridad referencial estricta por empresa.
 
 #### D. José – Ventas pagadas por tipo de producto
 
