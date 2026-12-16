@@ -168,34 +168,89 @@ BEGIN
 END;
 GO
 
-/* -----------------------------------------------------------------------------
+EXEC dbo.sp_Reporte_Brotes @id_empresa = 1, @fecha_inicio = '2026-01-01', @fecha_fin = '2026-12-31';
+GO
+-- Prueba del manejo de errores (devuelve el error 53001):
+-- EXEC dbo.sp_Reporte_Brotes @id_empresa = 1, @fecha_inicio = '2026-12-31', @fecha_fin = '2026-01-01';
+
+-- -----------------------------------------------------------------------------
 -- Consulta 14 (nueva): Costo sanitario por especie
--- Plantilla: procedimiento con CURSOR, IF-ELSE y TRY...CATCH
--- Datos útiles: Especie_Animal, Tratamiento_Sanitario, Aplicacion_Insumo,
---               Kardex_Inventario (costo_unitario)
+-- Procedimiento con CURSOR, IF-ELSE y TRY...CATCH.
+-- Recorre cada especie registrada y calcula la cantidad de tratamientos,
+-- dosis aplicadas y costo total de insumos sanitarios para la empresa.
+-- Con IF...ELSE clasifica el nivel de gasto sanitario de la especie.
 -- -----------------------------------------------------------------------------
 CREATE OR ALTER PROCEDURE dbo.sp_Costo_Sanitario_Especie
     @id_empresa INT
 AS
 BEGIN
     SET NOCOUNT ON;
-    DECLARE @id_especie INT, @especie VARCHAR(100);
+
+    DECLARE @id_especie    INT,
+            @especie       VARCHAR(100),
+            @tratamientos  INT,
+            @dosis_totales DECIMAL(12,2),
+            @costo_total   DECIMAL(12,2),
+            @nivel_gasto   VARCHAR(30);
+
+    DECLARE @resultado TABLE (
+        especie        VARCHAR(100),
+        tratamientos   INT,
+        dosis_totales  DECIMAL(12,2),
+        costo_total    DECIMAL(12,2),
+        nivel_gasto    VARCHAR(30)
+    );
 
     DECLARE cur CURSOR LOCAL FAST_FORWARD FOR
         SELECT id_especie_animal, nombre_especie
-        FROM dbo.Especie_Animal;
+        FROM dbo.Especie_Animal
+        WHERE estado = 1;
 
     BEGIN TRY
+        IF NOT EXISTS (SELECT 1 FROM dbo.Empresa WHERE id_empresa = @id_empresa)
+            THROW 53003, 'La empresa indicada no existe.', 1;
+
         OPEN cur;
         FETCH NEXT FROM cur INTO @id_especie, @especie;
+
         WHILE @@FETCH_STATUS = 0
         BEGIN
-            -- Calcular el costo sanitario de la especie
-            -- IF ... ELSE ...
+            SELECT @tratamientos  = COUNT(DISTINCT ts.id_tratamiento),
+                   @dosis_totales = ISNULL(SUM(ai.dosis_aplicada), 0),
+                   @costo_total   = ISNULL(SUM(ai.dosis_aplicada * ISNULL(k.costo_unitario, 0)), 0)
+            FROM dbo.Tratamiento_Sanitario ts
+            LEFT  JOIN dbo.Animal a            ON a.id_animal = ts.id_animal
+            LEFT  JOIN dbo.Lote_Animal l       ON l.id_lote_animal = ts.id_lote_animal
+            INNER JOIN dbo.Raza r              ON r.id_raza = COALESCE(a.id_raza, l.id_raza)
+            LEFT  JOIN dbo.Aplicacion_Insumo ai ON ai.id_tratamiento = ts.id_tratamiento
+            LEFT  JOIN dbo.Kardex_Inventario k  ON k.id_kardex = ai.id_kardex
+            WHERE COALESCE(a.id_empresa, l.id_empresa) = @id_empresa
+              AND r.id_especie_animal = @id_especie
+              AND ts.estado = 1;
+
+            IF @tratamientos = 0
+                SET @nivel_gasto = 'Sin tratamientos';
+            ELSE IF @costo_total >= 500
+                SET @nivel_gasto = 'Costo sanitario alto';
+            ELSE
+                SET @nivel_gasto = 'Costo sanitario normal';
+
+            INSERT INTO @resultado (especie, tratamientos, dosis_totales, costo_total, nivel_gasto)
+            VALUES (@especie, @tratamientos, @dosis_totales, @costo_total, @nivel_gasto);
+
             FETCH NEXT FROM cur INTO @id_especie, @especie;
         END;
+
         CLOSE cur;
         DEALLOCATE cur;
+
+        SELECT especie,
+               tratamientos,
+               dosis_totales,
+               costo_total,
+               nivel_gasto
+        FROM @resultado
+        ORDER BY costo_total DESC, especie;
     END TRY
     BEGIN CATCH
         IF CURSOR_STATUS('local', 'cur') >= 0 CLOSE cur;
@@ -204,10 +259,12 @@ BEGIN
     END CATCH;
 END;
 GO
------------------------------------------------------------------------------ */
 
 -- Consulta 15 (nueva): Incidencias abiertas por responsable. Agregar aquí siguiendo el mismo formato.
 -- (por ejemplo, incidencias abiertas por responsable).
+EXEC dbo.sp_Costo_Sanitario_Especie @id_empresa = 1;
+GO
+
 
 -- =============================================================================
 -- MEDICIÓN Y OPTIMIZACIÓN (plantilla)
