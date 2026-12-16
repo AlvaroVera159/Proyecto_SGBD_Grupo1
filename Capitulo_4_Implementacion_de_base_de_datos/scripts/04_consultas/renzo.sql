@@ -359,7 +359,12 @@ SET STATISTICS IO, TIME OFF;
 USE AgriTechDB_Masiva;
 SET STATISTICS TIME ON;
 
--- Escribir aquí la misma consulta que en MongoDB (tablas: dbo.Incidencia)
+SELECT prioridad,
+       COUNT(*) AS total
+FROM dbo.Incidencia
+WHERE estado <> 'Cerrada'
+GROUP BY prioridad
+ORDER BY total DESC;
 
 SET STATISTICS TIME OFF;
 */

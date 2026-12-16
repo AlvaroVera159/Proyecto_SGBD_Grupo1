@@ -16,7 +16,21 @@
 db = db.getSiblingDB("AgriTechNoSQL");
 
 // Consulta 7. Incidencias abiertas agrupadas por prioridad
-// Por desarrollar
+db.incidencias.aggregate([
+  { $match: { estado: { $ne: "Cerrada" } } },
+  { $group: {
+      _id: "$prioridad",
+      total: { $sum: 1 },
+      abiertas: { $sum: { $cond: [{ $eq: ["$estado", "Abierta"] }, 1, 0] } },
+      en_atencion: { $sum: { $cond: [{ $eq: ["$estado", "En atención"] }, 1, 0] } },
+      codigos: { $push: "$codigo" }
+  } },
+  { $sort: { total: -1, _id: 1 } },
+  { $project: { _id: 0, prioridad: "$_id", total: 1, abiertas: 1, en_atencion: 1, codigos: 1 } }
+]).forEach(d => print(
+  d.prioridad + " | total: " + d.total + " (abiertas: " + d.abiertas +
+  ", en atención: " + d.en_atencion + ") | códigos: " + d.codigos.join(", ")
+));
 
 // Consulta 8. Tiempo promedio de resolución por tipo de incidencia
 // Por desarrollar
@@ -34,8 +48,11 @@ db = db.getSiblingDB("AgriTechNoSQL");
 /*
 db = db.getSiblingDB("AgriTechNoSQL_Masiva");
 {
-  // Escribir aquí la misma consulta que en SQL Server
   const consulta = [
+    { $match: { estado: { $ne: "Cerrada" } } },
+    { $group: { _id: "$prioridad", total: { $sum: 1 } } },
+    { $sort: { total: -1 } },
+    { $project: { _id: 0, prioridad: "$_id", total: 1 } }
   ];
 
   const tiempos = [];
