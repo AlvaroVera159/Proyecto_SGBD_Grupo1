@@ -97,15 +97,16 @@ ORDER BY fecha_consumo DESC, destino_alimentacion;
 GO
 
 -- =============================================================================
--- CONSULTAS NUEVAS (a completar por el integrante)
+-- CONSULTAS NUEVAS
 -- Rango de códigos de error de este archivo: 53000 - 53099
 -- =============================================================================
 
-/* -----------------------------------------------------------------------------
+-- -----------------------------------------------------------------------------
 -- Consulta 13 (nueva): Brotes por poza o lote
--- Plantilla: procedimiento de reporte con HAVING, subconsulta y TRY...CATCH
--- Datos útiles: Diagnostico (id_lote_animal, cantidad_afectada), Lote_Animal,
---               Corral, Enfermedad
+-- Procedimiento de reporte con HAVING, subconsulta y TRY...CATCH.
+-- Lista los lotes y corrales/pozas con diagnósticos positivos cuyo total de
+-- animales afectados es mayor o igual al promedio de afectados por brote en la
+-- empresa dentro del rango de fechas indicado.
 -- -----------------------------------------------------------------------------
 CREATE OR ALTER PROCEDURE dbo.sp_Reporte_Brotes
     @id_empresa   INT,
@@ -114,25 +115,58 @@ CREATE OR ALTER PROCEDURE dbo.sp_Reporte_Brotes
 AS
 BEGIN
     SET NOCOUNT ON;
+
     BEGIN TRY
+        IF @fecha_inicio IS NULL OR @fecha_fin IS NULL
+            THROW 53000, 'Debe indicar la fecha de inicio y la fecha de fin.', 1;
+
         IF @fecha_inicio > @fecha_fin
-            THROW 53000, 'La fecha de inicio no puede ser mayor que la fecha de fin.', 1;
+            THROW 53001, 'La fecha de inicio no puede ser mayor que la fecha de fin.', 1;
 
         IF NOT EXISTS (SELECT 1 FROM dbo.Empresa WHERE id_empresa = @id_empresa)
-            THROW 53001, 'La empresa indicada no existe.', 1;
+            THROW 53002, 'La empresa indicada no existe.', 1;
 
-        -- SELECT ...
-        -- FROM ...
-        -- WHERE ...
-        -- GROUP BY ...
-        -- HAVING ... (por ejemplo, corrales con más casos que el promedio, con una subconsulta)
+        SELECT c.nombre_corral                              AS poza_o_corral,
+               c.tipo_corral,
+               l.codigo_lote,
+               en.nombre_enfermedad,
+               en.gravedad,
+               COUNT(*)                                     AS total_brotes,
+               SUM(d.cantidad_afectada)                     AS total_afectados,
+               MAX(d.fecha_diagnostico)                     AS ultimo_brote
+        FROM dbo.Diagnostico d
+        INNER JOIN dbo.Lote_Animal l  ON l.id_lote_animal = d.id_lote_animal
+        INNER JOIN dbo.Corral c       ON c.id_corral = l.id_corral
+        INNER JOIN dbo.Enfermedad en  ON en.id_enfermedad = d.id_enfermedad
+        WHERE l.id_empresa = @id_empresa
+          AND d.id_lote_animal IS NOT NULL
+          AND d.resultado = 'Positivo'
+          AND d.estado = 1
+          AND CAST(d.fecha_diagnostico AS DATE) BETWEEN @fecha_inicio AND @fecha_fin
+        GROUP BY c.id_corral, c.nombre_corral, c.tipo_corral,
+                 l.id_lote_animal, l.codigo_lote,
+                 en.nombre_enfermedad, en.gravedad
+        HAVING SUM(d.cantidad_afectada) >= (
+                   SELECT AVG(CAST(sub.afectados AS DECIMAL(10,2)))
+                   FROM (
+                       SELECT SUM(d2.cantidad_afectada) AS afectados
+                       FROM dbo.Diagnostico d2
+                       INNER JOIN dbo.Lote_Animal l2 ON l2.id_lote_animal = d2.id_lote_animal
+                       WHERE l2.id_empresa = @id_empresa
+                         AND d2.id_lote_animal IS NOT NULL
+                         AND d2.resultado = 'Positivo'
+                         AND d2.estado = 1
+                         AND CAST(d2.fecha_diagnostico AS DATE) BETWEEN @fecha_inicio AND @fecha_fin
+                       GROUP BY d2.id_lote_animal, d2.id_enfermedad
+                   ) sub
+               )
+        ORDER BY total_afectados DESC, total_brotes DESC;
     END TRY
     BEGIN CATCH
         THROW;
     END CATCH;
 END;
 GO
------------------------------------------------------------------------------ */
 
 /* -----------------------------------------------------------------------------
 -- Consulta 14 (nueva): Costo sanitario por especie

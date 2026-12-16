@@ -1948,9 +1948,9 @@ Hectárea 1 cuesta S/ 2295 por hectárea, por debajo del umbral de S/ 2500, y se
 | :---: | :--- | :--- | :--- | :--- |
 | **11** | **Historial Clínico y Tratamientos Sanitarios** | RF-06 | `Diagnostico`, `Animal`, `Lote_Animal`, `Enfermedad`, `Especie_Animal`, `Tratamiento_Sanitario`, `Aplicacion_Insumo`, `Kardex_Inventario`, `Insumo`, `Trabajador` | Diagnósticos individuales y brotes en lote; el medicamento y la dosis se obtienen del inventario (`Aplicacion_Insumo` → `Kardex_Inventario` → `Insumo`). |
 | **12** | **Desviación del Consumo frente a la Ración Recomendada** | RF-07 | `Consumo_Alimentacion`, `Racion_Dieta`, `Animal`, `Lote_Animal`, `Corral`, `Movimiento_Lote` | CTE que convierte gramos a kilogramos y multiplica la ración por animal por los animales que tenía el lote ese día (cantidad actual más salidas posteriores) para medir la variación. |
-| **13** | **Brotes por Poza o Lote** | | `Diagnostico`, `Lote_Animal`, `Corral`, `Enfermedad` | Procedimiento de reporte con `HAVING`, subconsulta y `TRY…CATCH`. *Por desarrollar.* |
 | **14** | **Costo Sanitario por Especie** | | `Especie_Animal`, `Tratamiento_Sanitario`, `Aplicacion_Insumo`, `Kardex_Inventario` | Procedimiento con cursor, `IF-ELSE` y `TRY…CATCH`. *Por desarrollar.* |
 | **15** | **Incidencias Abiertas por Responsable** | | `Incidencia`, `Tipo_Incidencia`, `Trabajador` | *Por desarrollar.* |
+| **13** | **Brotes por Poza o Lote** | RF-06 | `Diagnostico`, `Lote_Animal`, `Corral`, `Enfermedad` | Procedimiento `sp_Reporte_Brotes` con validación de fechas/empresa (`TRY…CATCH` y `THROW` 53000–53002), `GROUP BY` por poza/lote/enfermedad y `HAVING` con subconsulta para filtrar los lotes cuyo total de afectados supera o iguala el promedio de la empresa. |
 
 ##### Evidencia de ejecución
 
