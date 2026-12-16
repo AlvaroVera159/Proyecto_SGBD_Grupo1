@@ -1552,7 +1552,7 @@ En esta sección se resume la materialización física de la arquitectura relaci
 
 El código PlantUML del diagrama se encuentra en [`AgriTechDB_Fisico.puml`](Capitulo_4_Implementacion_de_base_de_datos/diagramas/AgriTechDB_Fisico.puml).
 
-![Diagrama Entidad-Relación Físico - AgriTechDB](Capitulo_4_Implementacion_de_base_de_datos/imagenes/AgriTechDB_ERD_Fisico.svg)
+![Diagrama Entidad-Relación Físico - AgriTechDB](Capitulo_4_Implementacion_de_base_de_datos/imagenes/AgriTechDB_ERD_Fisico_2.svg)
 
 #### E. Evidencia de Implementación del Diagrama Físico
 
