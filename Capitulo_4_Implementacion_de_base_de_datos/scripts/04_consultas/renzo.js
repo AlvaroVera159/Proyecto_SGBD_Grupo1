@@ -33,7 +33,28 @@ db.incidencias.aggregate([
 ));
 
 // Consulta 8. Tiempo promedio de resolución por tipo de incidencia
-// Por desarrollar
+db.incidencias.aggregate([
+  { $match: { estado: "Cerrada" } },
+  { $group: {
+      _id: "$tipo.nombre",
+      cerradas: { $sum: 1 },
+      promedio_horas: { $avg: "$horas_resolucion" },
+      min_horas: { $min: "$horas_resolucion" },
+      max_horas: { $max: "$horas_resolucion" }
+  } },
+  { $sort: { promedio_horas: -1 } },
+  { $project: {
+      _id: 0,
+      tipo: "$_id",
+      cerradas: 1,
+      promedio_horas: { $round: ["$promedio_horas", 2] },
+      min_horas: { $round: ["$min_horas", 2] },
+      max_horas: { $round: ["$max_horas", 2] }
+  } }
+]).forEach(d => print(
+  d.tipo + " | cerradas: " + d.cerradas + " | prom: " + d.promedio_horas +
+  " h (mín: " + d.min_horas + " h, máx: " + d.max_horas + " h)"
+));
 
 // Consulta 9. Incidencias con más comentarios o que contienen una palabra clave
 // Por desarrollar

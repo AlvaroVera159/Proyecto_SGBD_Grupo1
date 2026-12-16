@@ -2119,9 +2119,9 @@ La Parcela Mantaro A (empresa 3) encabeza la lista con 18000 soles de pérdida (
 
 | N.º | Consulta | Técnica y lógica desarrollada |
 | :---: | :--- | :--- |
-| **8** | **Tiempo promedio de resolución por tipo de incidencia** | *Por desarrollar.* |
 | **9** | **Incidencias con más comentarios o que contienen una palabra clave** | *Por desarrollar.* |
 | **7** | **Incidencias abiertas agrupadas por prioridad** | Pipeline `$match` (`estado != "Cerrada"`), `$group` por `prioridad` con conteo condicional (`$cond`) de `Abierta` y `En atención`, `$push` de códigos y `$sort` descendente. |
+| **8** | **Tiempo promedio de resolución por tipo de incidencia** | Pipeline `$match` (`estado == "Cerrada"`), `$group` por `tipo.nombre` calculando promedio, mínimo y máximo de `horas_resolucion`, y `$project` con `$round`. |
 
 ##### Evidencia de ejecución
 
