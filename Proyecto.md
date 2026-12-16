@@ -1948,9 +1948,9 @@ Hectárea 1 cuesta S/ 2295 por hectárea, por debajo del umbral de S/ 2500, y se
 | :---: | :--- | :--- | :--- | :--- |
 | **11** | **Historial Clínico y Tratamientos Sanitarios** | RF-06 | `Diagnostico`, `Animal`, `Lote_Animal`, `Enfermedad`, `Especie_Animal`, `Tratamiento_Sanitario`, `Aplicacion_Insumo`, `Kardex_Inventario`, `Insumo`, `Trabajador` | Diagnósticos individuales y brotes en lote; el medicamento y la dosis se obtienen del inventario (`Aplicacion_Insumo` → `Kardex_Inventario` → `Insumo`). |
 | **12** | **Desviación del Consumo frente a la Ración Recomendada** | RF-07 | `Consumo_Alimentacion`, `Racion_Dieta`, `Animal`, `Lote_Animal`, `Corral`, `Movimiento_Lote` | CTE que convierte gramos a kilogramos y multiplica la ración por animal por los animales que tenía el lote ese día (cantidad actual más salidas posteriores) para medir la variación. |
-| **15** | **Incidencias Abiertas por Responsable** | | `Incidencia`, `Tipo_Incidencia`, `Trabajador` | *Por desarrollar.* |
 | **13** | **Brotes por Poza o Lote** | RF-06 | `Diagnostico`, `Lote_Animal`, `Corral`, `Enfermedad` | Procedimiento `sp_Reporte_Brotes` con validación de fechas/empresa (`TRY…CATCH` y `THROW` 53000–53002), `GROUP BY` por poza/lote/enfermedad y `HAVING` con subconsulta para filtrar los lotes cuyo total de afectados supera o iguala el promedio de la empresa. |
 | **14** | **Costo Sanitario por Especie** | RF-06 | `Especie_Animal`, `Raza`, `Animal`, `Lote_Animal`, `Tratamiento_Sanitario`, `Aplicacion_Insumo`, `Kardex_Inventario` | Procedimiento `sp_Costo_Sanitario_Especie` con `CURSOR` sobre especies activas, `TRY…CATCH` (error 53003) e `IF-ELSE` para clasificar el gasto sanitario (`Sin tratamientos`, `Costo sanitario normal`, `Costo sanitario alto`). |
+| **15** | **Incidencias Abiertas por Responsable** | RF-10 | `Incidencia`, `Tipo_Incidencia`, `Trabajador` | Agrupación de incidencias no cerradas (`estado <> 'Cerrada'`) por trabajador responsable, tipo y prioridad, diferenciando `Abierta` y `En atención` con la fecha del reporte más antiguo. |
 
 ##### Evidencia de ejecución
 
@@ -1989,7 +1989,7 @@ Anotar siempre lo que realmente muestre el plan: si después de crear el índice
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | Alvaro | Consulta 2 – Evolución de ganancia de peso | Índice no agrupado `IX_ControlPeso_Animal_Fecha` sobre `dbo.Control_Peso (id_animal, fecha_pesaje) INCLUDE (peso_registrado)` | 36 → 14 (en `Control_Peso`) | 0 ms → 16 ms | Index Seek + Key Lookup → Index Seek |
 | Mauricio | Consulta 6 – Control de stock actual y alertas de reposición | Índice no agrupado `IX_Kardex_Insumo_Tipo` sobre `dbo.Kardex_Inventario (id_insumo, tipo_movimiento) INCLUDE (cantidad)` | 227 → 12 (en `Kardex_Inventario`) | 15 ms → 0 ms | Clustered Index Scan → Index Seek |
-| Renzo | | | | | |
+| Renzo | Consulta 15 – Incidencias abiertas por responsable | Índice no agrupado `IX_Incidencia_Empresa_Estado` sobre `dbo.Incidencia (id_empresa, estado) INCLUDE (id_tipo_incidencia, id_trabajador_responsable, prioridad, fecha_reporte)` | *(completar tras ejecutar en SSMS)* | *(completar)* | *(completar)* |
 | José | | | | | |
 
 ##### Evidencia de la medición

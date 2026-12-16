@@ -260,14 +260,38 @@ BEGIN
 END;
 GO
 
--- Consulta 15 (nueva): Incidencias abiertas por responsable. Agregar aquí siguiendo el mismo formato.
--- (por ejemplo, incidencias abiertas por responsable).
 EXEC dbo.sp_Costo_Sanitario_Especie @id_empresa = 1;
 GO
 
+-- -----------------------------------------------------------------------------
+-- Consulta 15 (nueva): Incidencias abiertas por responsable
+-- Agrupa las incidencias no cerradas (Abierta o En atención) por trabajador
+-- responsable, tipo de incidencia y prioridad, mostrando antigüedad.
+-- -----------------------------------------------------------------------------
+DECLARE @id_empresa INT = 1;
+
+SELECT ISNULL(CONCAT(t.nombres, ' ', t.apellidos), 'Sin asignar') AS responsable,
+       ti.nombre_incidencia,
+       inc.prioridad,
+       COUNT(*)                                                   AS total_pendientes,
+       SUM(CASE WHEN inc.estado = 'Abierta' THEN 1 ELSE 0 END)    AS abiertas,
+       SUM(CASE WHEN inc.estado = 'En atención' THEN 1 ELSE 0 END) AS en_atencion,
+       MIN(inc.fecha_reporte)                                     AS reporte_mas_antiguo
+FROM dbo.Incidencia inc
+INNER JOIN dbo.Tipo_Incidencia ti ON ti.id_empresa = inc.id_empresa
+                                 AND ti.id_tipo_incidencia = inc.id_tipo_incidencia
+LEFT  JOIN dbo.Trabajador t       ON t.id_empresa = inc.id_empresa
+                                 AND t.id_trabajador = inc.id_trabajador_responsable
+WHERE inc.id_empresa = @id_empresa
+  AND inc.estado <> 'Cerrada'
+GROUP BY ISNULL(CONCAT(t.nombres, ' ', t.apellidos), 'Sin asignar'),
+         ti.nombre_incidencia,
+         inc.prioridad
+ORDER BY total_pendientes DESC, reporte_mas_antiguo ASC;
+GO
 
 -- =============================================================================
--- MEDICIÓN Y OPTIMIZACIÓN (plantilla)
+-- MEDICIÓN Y OPTIMIZACIÓN (sección 4.4.1 E)
 -- 1. Ejecutar antes sqlserver/05_carga_masiva.sql, que crea la base AgriTechDB_Masiva.
 -- 2. Activar el plan de ejecución real en SSMS (Ctrl + M).
 -- =============================================================================
@@ -275,14 +299,51 @@ GO
 USE AgriTechDB_Masiva;
 SET STATISTICS IO, TIME ON;
 
--- (a) ANTES: ejecutar la consulta elegida y anotar lecturas lógicas, tiempo de CPU
---     y si el plan usa Scan o Seek.
+-- (a) ANTES: ejecutar la Consulta 15 y anotar lecturas lógicas, tiempo de CPU
+--     y si el plan usa Scan o Seek sobre dbo.Incidencia.
+SELECT ISNULL(CONCAT(t.nombres, ' ', t.apellidos), 'Sin asignar') AS responsable,
+       ti.nombre_incidencia,
+       inc.prioridad,
+       COUNT(*)                                                   AS total_pendientes,
+       SUM(CASE WHEN inc.estado = 'Abierta' THEN 1 ELSE 0 END)    AS abiertas,
+       SUM(CASE WHEN inc.estado = 'En atención' THEN 1 ELSE 0 END) AS en_atencion,
+       MIN(inc.fecha_reporte)                                     AS reporte_mas_antiguo
+FROM dbo.Incidencia inc
+INNER JOIN dbo.Tipo_Incidencia ti ON ti.id_empresa = inc.id_empresa
+                                 AND ti.id_tipo_incidencia = inc.id_tipo_incidencia
+LEFT  JOIN dbo.Trabajador t       ON t.id_empresa = inc.id_empresa
+                                 AND t.id_trabajador = inc.id_trabajador_responsable
+WHERE inc.id_empresa = 1
+  AND inc.estado <> 'Cerrada'
+GROUP BY ISNULL(CONCAT(t.nombres, ' ', t.apellidos), 'Sin asignar'),
+         ti.nombre_incidencia,
+         inc.prioridad
+ORDER BY total_pendientes DESC, reporte_mas_antiguo ASC;
 
--- (b) Proponer un índice según el plan, por ejemplo:
--- CREATE NONCLUSTERED INDEX IX_Incidencia_Empresa_Estado
---     ON dbo.Incidencia (id_empresa, estado) INCLUDE (prioridad, fecha_reporte);
+-- (b) Índice cubriente propuesto para filtrar por empresa y estado sin Key Lookup:
+CREATE NONCLUSTERED INDEX IX_Incidencia_Empresa_Estado
+    ON dbo.Incidencia (id_empresa, estado)
+    INCLUDE (id_tipo_incidencia, id_trabajador_responsable, prioridad, fecha_reporte);
 
 -- (c) DESPUÉS: volver a ejecutar la misma consulta y comparar.
+SELECT ISNULL(CONCAT(t.nombres, ' ', t.apellidos), 'Sin asignar') AS responsable,
+       ti.nombre_incidencia,
+       inc.prioridad,
+       COUNT(*)                                                   AS total_pendientes,
+       SUM(CASE WHEN inc.estado = 'Abierta' THEN 1 ELSE 0 END)    AS abiertas,
+       SUM(CASE WHEN inc.estado = 'En atención' THEN 1 ELSE 0 END) AS en_atencion,
+       MIN(inc.fecha_reporte)                                     AS reporte_mas_antiguo
+FROM dbo.Incidencia inc
+INNER JOIN dbo.Tipo_Incidencia ti ON ti.id_empresa = inc.id_empresa
+                                 AND ti.id_tipo_incidencia = inc.id_tipo_incidencia
+LEFT  JOIN dbo.Trabajador t       ON t.id_empresa = inc.id_empresa
+                                 AND t.id_trabajador = inc.id_trabajador_responsable
+WHERE inc.id_empresa = 1
+  AND inc.estado <> 'Cerrada'
+GROUP BY ISNULL(CONCAT(t.nombres, ' ', t.apellidos), 'Sin asignar'),
+         ti.nombre_incidencia,
+         inc.prioridad
+ORDER BY total_pendientes DESC, reporte_mas_antiguo ASC;
 
 SET STATISTICS IO, TIME OFF;
 */
