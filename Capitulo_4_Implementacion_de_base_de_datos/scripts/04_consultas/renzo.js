@@ -57,7 +57,30 @@ db.incidencias.aggregate([
 ));
 
 // Consulta 9. Incidencias con más comentarios o que contienen una palabra clave
-// Por desarrollar
+// Busca incidencias con 4 o más comentarios en el hilo o que mencionen "malla" o "agua".
+db.incidencias.aggregate([
+  { $addFields: { num_comentarios: { $size: "$comentarios" } } },
+  { $match: {
+      $or: [
+        { num_comentarios: { $gte: 4 } },
+        { descripcion: { $regex: /malla|agua/i } },
+        { "comentarios.texto": { $regex: /malla|agua/i } }
+      ]
+  } },
+  { $sort: { num_comentarios: -1, fecha_reporte: -1 } },
+  { $project: {
+      _id: 0,
+      codigo: 1,
+      prioridad: 1,
+      estado: 1,
+      tipo: "$tipo.nombre",
+      num_comentarios: 1,
+      descripcion: 1
+  } }
+]).forEach(d => print(
+  d.codigo + " | " + d.prioridad + " | " + d.estado + " | " + d.tipo +
+  " | comentarios: " + d.num_comentarios + " | " + d.descripcion
+));
 
 // =============================================================================
 // COMPARATIVA SQL SERVER VS MONGODB (sección 4.4.3)
