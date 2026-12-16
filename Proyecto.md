@@ -2143,7 +2143,17 @@ La Parcela Mantaro A (empresa 3) encabeza la lista con 18000 soles de pérdida (
 
 ##### Evidencia de ejecución
 
-> *Espacio reservado para las capturas de pantalla de ejecución y resultados en MongoDB Compass.*
+**Consulta 7. Incidencias abiertas agrupadas por prioridad**
+
+![Resultado de la consulta NoSQL 7](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_consulta_nosql7.png)
+
+**Consulta 8. Tiempo promedio de resolución por tipo de incidencia**
+
+![Resultado de la consulta NoSQL 8](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_consulta_nosql8.png)
+
+**Consulta 9. Incidencias con más comentarios o que contienen una palabra clave**
+
+![Resultado de la consulta NoSQL 9](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_consulta_nosql9.jpg)
 
 #### D. José – `reportes_diarios`
 
@@ -2157,7 +2167,17 @@ La Parcela Mantaro A (empresa 3) encabeza la lista con 18000 soles de pérdida (
 
 ##### Evidencia de ejecución
 
-> *Espacio reservado para las capturas de pantalla de ejecución y resultados en MongoDB Compass.*
+**Consulta 7. Incidencias abiertas agrupadas por prioridad**
+
+![Resultado de la consulta NoSQL 7](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_consulta_nosql7.png)
+
+**Consulta 8. Tiempo promedio de resolución por tipo de incidencia**
+
+![Resultado de la consulta NoSQL 8](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_consulta_nosql8.png)
+
+**Consulta 9. Incidencias con más comentarios o que contienen una palabra clave**
+
+![Resultado de la consulta NoSQL 9](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_consulta_nosql9.jpg)
 
 ---
 
