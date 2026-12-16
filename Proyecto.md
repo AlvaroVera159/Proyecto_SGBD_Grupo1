@@ -1591,8 +1591,6 @@ El diagrama de documentos se obtuvo directamente de la base con la opción de in
 
 El diagrama muestra las dos relaciones añadidas: `genealogia.padre` y `genealogia.madre` aparecen marcadas como `fk` y unidas por su línea de relación con `historial_animal.codigo`.
 
-<!-- ![Evidencia de Hackolade](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_hackolade_mongodb.png) -->
-
 ## 4.3. Scripts de creación de la base de datos
 
 En esta sección se documentan los scripts desarrollados para implementar las dos bases de datos del proyecto: los scripts **T-SQL (Microsoft SQL Server)** de la base relacional **`AgriTechDB`**, con su lógica automática (triggers y procedimientos) y la carga de datos de prueba, y los scripts **mongosh (MongoDB)** de la base no relacional **`AgriTechNoSQL`**. Los scripts se encuentran separados en archivos independientes dentro de la carpeta [`scripts/`](Capitulo_4_Implementacion_de_base_de_datos/scripts/) y de sus subcarpetas [`scripts/sqlserver/`](Capitulo_4_Implementacion_de_base_de_datos/scripts/sqlserver/) y [`scripts/mongodb/`](Capitulo_4_Implementacion_de_base_de_datos/scripts/mongodb/).
