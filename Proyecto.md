@@ -997,7 +997,7 @@ Las relaciones entre tablas que tienen `id_empresa` se implementan con llaves fo
 
 El diagrama lógico de las 41 entidades se mantiene como código PlantUML en [`diagramas/AgriTechDB_Logico.puml`](Capitulo_3_Diseno_de_Base_de_Datos/diagramas/AgriTechDB_Logico.puml). Las entidades se agrupan por módulo; `*` indica atributo obligatorio y `<<PK>>`/`<<FK>>` las llaves.
 
-![Diagrama entidad-relación lógico](image-2.png)
+![Diagrama entidad-relación lógico](image-3.png)
 
 ### 3.3.2. Normalización
 
