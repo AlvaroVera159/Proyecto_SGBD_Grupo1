@@ -1954,7 +1954,7 @@ Hectárea 1 cuesta S/ 2295 por hectárea, por debajo del umbral de S/ 2500, y se
 
 ##### Evidencia de ejecución
 
-> *Espacio reservado para las capturas de pantalla de ejecución y resultados de `renzo.sql` en SQL Server Management Studio (SSMS).*
+![Resultado de las consultas de Renzo en SSMS](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_consultas_renzo_sql.jpg)
 
 #### D. José – Ventas y gerencial
 
