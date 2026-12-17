@@ -997,7 +997,7 @@ Las relaciones entre tablas que tienen `id_empresa` se implementan con llaves fo
 
 El diagrama lógico de las 41 entidades se mantiene como código PlantUML en [`diagramas/AgriTechDB_Logico.puml`](Capitulo_3_Diseno_de_Base_de_Datos/diagramas/AgriTechDB_Logico.puml). Las entidades se agrupan por módulo; `*` indica atributo obligatorio y `<<PK>>`/`<<FK>>` las llaves.
 
-![Diagrama entidad-relación lógico](image-3.png)
+![Diagrama entidad-relación lógico](image-2.png)
 
 ### 3.3.2. Normalización
 
@@ -1648,9 +1648,7 @@ SELECT * FROM dbo.Animal;   -- solo devuelve animales de la empresa 2
 
 ##### Evidencia de Compilación del Script DDL
 
-> *Espacio reservado para la captura de pantalla de compilación exitosa de `01_creacion_esquema_agritech.sql` en SQL Server Management Studio (SSMS), donde se vea el nombre del servidor y la base `AgriTechDB`.*
-
-<!-- ![Evidencia de compilación DDL](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_ddl_sql_server.png) -->
+![Evidencia de compilación DDL](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_sql_01_esquema.jpg)
 
 ---
 
@@ -1705,9 +1703,7 @@ Algunos triggers se encadenan: una venta de lote (`trg_DetalleVenta_Procesar`) o
 
 ##### Evidencia de Compilación del Script de Triggers y Procedimientos
 
-> *Espacio reservado para la captura de pantalla de la compilación exitosa de `02_triggers_procedimientos.sql` en SSMS.*
-
-<!-- ![Evidencia de triggers y procedimientos](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_triggers_sql_server.png) -->
+![Evidencia de triggers y procedimientos](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_sql_02_triggers.jpg)
 
 ---
 
@@ -1730,9 +1726,7 @@ Los datos se insertan en el orden en que ocurren en el negocio, de modo que los 
 
 ##### Evidencia de Ejecución del Script DML
 
-> *Espacio reservado para la captura de pantalla de la carga exitosa de `03_carga_datos_agritech.sql` en SSMS, incluyendo el reporte diario devuelto al final.*
-
-<!-- ![Evidencia de ejecución DML](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_dml_sql_server.png) -->
+![Evidencia de ejecución DML](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_sql_03_carga.jpg)
 
 ---
 
@@ -1741,6 +1735,10 @@ Los datos se insertan en el orden en que ocurren en el negocio, de modo que los 
 - **Archivo fuente:** [`scripts/sqlserver/05_carga_masiva.sql`](Capitulo_4_Implementacion_de_base_de_datos/scripts/sqlserver/05_carga_masiva.sql)
 
 Copia 1000 veces los datos de prueba en otra base, `AgriTechDB_Masiva` (unas 335 000 filas), sin modificar `AgriTechDB`. Cada copia representa otras 3 empresas, por lo que los identificadores no se repiten y las empresas 1, 2 y 3 conservan sus datos originales. Se usa para medir el efecto de los índices (sección 4.4.1 E) y para comparar SQL Server con MongoDB (sección 4.4.3), que tiene una carga equivalente en `mongodb/04_carga_masiva.js`.
+
+##### Evidencia de Ejecución de la Carga Masiva
+
+![Evidencia de carga masiva en SQL Server](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_sql_05_carga_masiva.jpg)
 
 ---
 
@@ -1954,7 +1952,35 @@ Hectárea 1 cuesta S/ 2295 por hectárea, por debajo del umbral de S/ 2500, y se
 
 ##### Evidencia de ejecución
 
-![Resultado de las consultas de Renzo en SSMS](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_consultas_renzo_sql.jpg)
+**Consulta 11. Historial clínico y tratamientos sanitarios**
+
+![Resultado de la consulta 11](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_consulta11.png)
+
+Muestra los tres diagnósticos de la empresa 1: dos positivos con tratamiento e insumo asociado (`LOTE-CUY-2026-01` por salmonelosis con 30 ml de enrofloxacina y `VAC-003` por mastitis con 6 jeringas de cefalexina) y uno negativo en `VAC-005` sin tratamiento.
+
+**Consulta 12. Desviación del consumo frente a la ración recomendada**
+
+![Resultado de la consulta 12](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_consulta12.png)
+
+Convierte las raciones y los consumos a kilogramos: en diciembre `VAC-003` recibe 1 kg por encima de los 35 kg recomendados, `VAC-005` recibe 1 kg menos y `LOTE-CUY-2026-03` (31 animales) presenta una variación de +0.080 kg frente a los 3.720 kg recomendados.
+
+**Consulta 13. Brotes por poza o lote**
+
+![Resultado de la consulta 13](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_consulta13.png)
+
+Devuelve el único brote positivo en lote de la empresa 1: `LOTE-CUY-2026-01` (ubicado en `Galpón Cuyes B`), con 6 cuyes afectados por salmonelosis grave el 05/11/2026.
+
+**Consulta 14. Costo sanitario por especie**
+
+![Resultado de la consulta 14](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_consulta14.png)
+
+En la empresa 1, `Vacuno` registra 2 tratamientos con 6 dosis y S/ 132.00, y `Cuy` registra 2 tratamientos con 120 dosis y S/ 42.00 (ambos en costo sanitario normal, menor a S/ 500), mientras `Ovino` figura sin tratamientos.
+
+**Consulta 15. Incidencias abiertas por responsable**
+
+![Resultado de la consulta 15](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_consulta15.png)
+
+La empresa 1 tiene una sola incidencia pendiente: `Daño de infraestructura` de prioridad `Media` asignada a Carlos Mendoza Quispe, en estado `En atención` desde el 09/12/2026.
 
 #### D. José – Ventas y gerencial
 
@@ -2147,13 +2173,19 @@ La Parcela Mantaro A (empresa 3) encabeza la lista con 18000 soles de pérdida (
 
 ![Resultado de la consulta NoSQL 7](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_consulta_nosql7.png)
 
+Hay tres incidencias sin cerrar, una por cada prioridad: dos en estado `Abierta` (`INC-E3-0002` de prioridad `Alta` e `INC-E2-0004` de prioridad `Crítica`) y una `En atención` (`INC-E1-0005` de prioridad `Media`).
+
 **Consulta 8. Tiempo promedio de resolución por tipo de incidencia**
 
 ![Resultado de la consulta NoSQL 8](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_consulta_nosql8.png)
 
+Los tiempos promedio de resolución de las 8 incidencias cerradas van desde 72 h en `Daño de infraestructura` hasta 5.25 h en `Falla de bebederos`. Solo `Falla del sistema de riego` (30 a 33 h) y `Falla de bebederos` (4.5 a 6 h) agrupan más de un caso.
+
 **Consulta 9. Incidencias con más comentarios o que contienen una palabra clave**
 
 ![Resultado de la consulta NoSQL 9](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_consulta_nosql9.jpg)
+
+Siete incidencias cumplen al menos una condición: dos tienen 4 o más comentarios (`INC-E1-0002` con 5 e `INC-E2-0004` con 4) y las cinco restantes aparecen por mencionar "malla" o "agua" en su descripción o comentarios.
 
 #### D. José – `reportes_diarios`
 
@@ -2167,17 +2199,7 @@ La Parcela Mantaro A (empresa 3) encabeza la lista con 18000 soles de pérdida (
 
 ##### Evidencia de ejecución
 
-**Consulta 7. Incidencias abiertas agrupadas por prioridad**
-
-![Resultado de la consulta NoSQL 7](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_consulta_nosql7.png)
-
-**Consulta 8. Tiempo promedio de resolución por tipo de incidencia**
-
-![Resultado de la consulta NoSQL 8](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_consulta_nosql8.png)
-
-**Consulta 9. Incidencias con más comentarios o que contienen una palabra clave**
-
-![Resultado de la consulta NoSQL 9](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_consulta_nosql9.jpg)
+> *Espacio reservado para las capturas de pantalla de ejecución y resultados de `jose.js` en MongoDB Compass.*
 
 ---
 
@@ -2281,7 +2303,7 @@ Resultado y tiempos en MongoDB:
 
 ![Incidencias no cerradas por prioridad en MongoDB](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_comparativa_incidencias_mongodb.jpg)
 
-**Conclusión.** Ambos motores devuelven exactamente el mismo resultado (1 000 incidencias abiertas o en atención para cada prioridad: `Alta`, `Crítica` y `Media`). En rendimiento hay prácticamente un empate técnico (**2 ms** en MongoDB frente a **3 ms** en SQL Server), ya que ambos cuentan con un índice sobre `(estado, prioridad)` y trabajan sobre 5 000 registros/documentos. MongoDB resulta más práctico cuando se requiere consultar además el hilo de comentarios o adjuntos en un solo documento, mientras que SQL Server garantiza integridad referencial estricta por empresa.
+**Conclusión.** Ambos motores devuelven exactamente el mismo resultado (1 000 incidencias abiertas o en atención para cada prioridad: `Alta`, `Crítica` y `Media`). En rendimiento hay prácticamente un empate técnico (**2 ms** en MongoDB frente a **3 ms** en SQL Server) sobre los 5 000 registros/documentos: MongoDB cuenta con el índice `IX_incidencias_estado_prioridad` sobre `(estado, prioridad)`, mientras que en SQL Server el índice creado es `IX_Incidencia_Empresa_Estado` sobre `(id_empresa, estado)` (con `prioridad` en `INCLUDE`), por lo que la consulta sin filtro de empresa no usa un *Index Seek* por `estado`. MongoDB resulta más práctico cuando se requiere consultar además el hilo de comentarios o adjuntos en un solo documento, mientras que SQL Server garantiza integridad referencial estricta por empresa.
 
 #### D. José – Ventas pagadas por tipo de producto
 
