@@ -2315,12 +2315,26 @@ Resultado y tiempos en MongoDB:
 
 > *Espacio reservado para las capturas de José: resultado y tiempos en SSMS, salida de MongoDB Compass y conclusión.*
 
+# Conclusiones
+
+## Conclusiones y recomendaciones
+
+> *Espacio reservado para las conclusiones y recomendaciones del proyecto.*
+
 # Bibliografía
 
-<!-- Formato APA 7: referencias en orden alfabético y con sangría francesa (0,5") aplicada en el documento de Word final. -->
-
-- Adewusi, A. O., Chiekezie, N. R., & Eyo-Udo, N. L. (2023). Blockchain technology in agriculture: Enhancing supply chain transparency and traceability. *Finance & Accounting Research Journal, 5*(12), 479–501. https://doi.org/10.51594/farj.v5i12.1514
 - Carvalho, I., Sá, F., & Bernardino, J. (2023). Performance evaluation of NoSQL document databases: Couchbase, CouchDB, and MongoDB. *Algorithms, 16*(2), 78. https://doi.org/10.3390/a16020078
 - Coronel, C., & Morris, S. (2023). *Database systems: Design, implementation, & management* (14.ª ed.). Cengage Learning.
 - Kausar, M. A., Nasar, M., & Soosaimanickam, A. (2022). A study of performance and comparison of NoSQL databases: MongoDB, Cassandra, and Redis using YCSB. *Indian Journal of Science and Technology, 15*(31), 1532–1540. https://doi.org/10.17485/ijst/v15i31.1352
 - MongoDB. (s. f.). *Schema validation*. Recuperado el 14 de diciembre de 2026, de https://www.mongodb.com/docs/manual/core/schema-validation/
+
+# Anexos
+
+## Anexo A. Videos de exposiciones
+
+- **URL del video:** https://youtu.be/W5RKqY2xTDg
+
+## Anexo B. Video About-the-Team
+
+- **URL del video:** https://youtu.be/mhriIc72RzA
+s
