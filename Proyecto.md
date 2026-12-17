@@ -22,7 +22,7 @@
 <br>
 <center> - Vera Palacios Alvaro Martin </center>
 <br>
-<center> 29 de octubre de 2026 </center>
+<center> 17 de diciembre de 2026 </center>
 <br>
 <center> 2026 - II </center>
 
