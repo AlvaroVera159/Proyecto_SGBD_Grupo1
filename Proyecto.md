@@ -2337,4 +2337,4 @@ Resultado y tiempos en MongoDB:
 ## Anexo B. Video About-the-Team
 
 - **URL del video:** https://youtu.be/mhriIc72RzA
-s
+
