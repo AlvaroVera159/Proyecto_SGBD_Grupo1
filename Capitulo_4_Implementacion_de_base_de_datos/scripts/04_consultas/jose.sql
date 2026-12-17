@@ -72,7 +72,7 @@ GO
 -- =============================================================================
 
 -- -----------------------------------------------------------------------------
--- Consulta 18 (nueva): Clientes más rentables
+-- Consulta 18: Clientes más rentables
 -- Procedimiento de reporte con HAVING, subconsulta y TRY...CATCH.
 -- Códigos de error:
 --   54000 -> Empresa inválida o inexistente.
@@ -155,7 +155,7 @@ GO
 GO
 
 -- -----------------------------------------------------------------------------
--- Consulta 19 (nueva): Reporte mensual por empresa
+-- Consulta 19: Reporte mensual por empresa
 -- Procedimiento con CURSOR sobre empresas activas (estado = 1), lógica IF-ELSE
 -- y manejo de errores TRY...CATCH.
 -- Códigos de error:
