@@ -134,9 +134,30 @@ Al no contar con un sistema que integre ambas áreas (agricultura y ganadería),
 
 ## 1.3.   Segmentos objetivo 
 
-El segmento objetivo principal está conformado por empresarios agropecuarios y criadores que poseen parcelas, y que actualmente gestionan su producción a partir de experiencia empírica, registros manuales o información dispersa. Estos usuarios se caracterizan por necesitar registros más ordenados sobre reproducción, alimentación, sanidad, peso, mortalidad y producción, así como por visualizar una oportunidad de negocio al poder ofrecer el sistema a otros productores de su rubro.
+### 1.3.1. Segmento objetivo principal: empresarios agropecuarios y criadores con parcelas
 
-Como segmento secundario se consideran las asociaciones, cooperativas y otros criadores de cuyes que requieren sistematizar su información y adoptar herramientas digitales para mejorar su producción. También se incluye a técnicos, veterinarios y extensionistas agropecuarios que brindan asesoría y necesitan consultar historiales productivos y sanitarios. Finalmente, el sistema contempla al empresario como futuro proveedor de la solución, ya que podrá comercializar el acceso al sistema a otros criadores interesados en facilitar la información para la crianza de animales de ganado.
+El segmento objetivo principal está conformado por pequeños y medianos empresarios agropecuarios y criadores que conducen parcelas agrícolas junto con crianza de ganado (principalmente vacunos y cuyes), y que actualmente gestionan su producción a partir de experiencia empírica, cuadernos físicos o registros dispersos. Estos usuarios requieren consolidar en un solo sistema el control de reproducción, genealogía, alimentación, sanidad, pesaje, mortalidad, labores y ventas, además de contar con una plataforma escalable para ofrecerla posteriormente a otros productores del rubro.
+
+**Características demográficas y sustento estadístico (INEI y MIDAGRI):**
+
+- **Estructura predial y predominio de la pequeña propiedad:** Según los resultados definitivos del **IV Censo Nacional Agropecuario (IV CENAGRO)** del Instituto Nacional de Estadística e Informática (**INEI**), en el Perú existen **2 213 506** productores con unidades agropecuarias con tierra, de los cuales el **81,8 %** (alrededor de 1,81 millones) conduce unidades de **hasta 5,0 hectáreas** (INEI, 2013). Asimismo, la **Encuesta Nacional Agropecuaria (ENA)** confirma que el **95,4 %** de las unidades agropecuarias del país corresponde a la **agricultura familiar** (INEI, 2025).
+- **Perfil etario, nivel educativo y tenencia:** De acuerdo con la ENA del **INEI**, el segmento presenta un marcado envejecimiento poblacional: el **34,4 %** de los productores tiene entre 50 y 64 años y el **25,7 %** supera los 65 años, frente a apenas un **8,7 %** de productores jóvenes. En cuanto a escolaridad, el **49,4 %** cuenta solo con educación primaria y el **11,2 %** no posee nivel educativo formal; además, aunque el **70,8 %** es propietario de al menos una parcela, solo el **16,1 %** de quienes declaran título tiene su predio inscrito en Registros Públicos (INEI, 2025). Este perfil sustenta directamente el requisito de usabilidad (**RNF-03**) para diseñar flujos simples e intuitivos.
+- **Brecha de conectividad y gestión empírica:** Si bien la telefonía móvil se ha extendido en zonas rurales, la conectividad continua a internet fijo o banda ancha en los hogares rurales del país ronda apenas el **20 %** según las mediciones TIC del **INEI**, lo que perpetúa la dependencia de cuadernos físicos y retrasa el análisis de costos, rendimientos y pérdidas sanitarias o climáticas.
+- **Peso productivo de cuyes y vacunos:** Según cifras oficiales del Ministerio de Desarrollo Agrario y Riego (**MIDAGRI**) respaldadas por la ENA, la población nacional de cuyes supera los **25 millones de ejemplares** (con un crecimiento del **7,8 %** frente al promedio previo de 23,2 millones) y una producción cercana a **22 000 toneladas anuales** de carne; cerca del **57 %** de los productores agropecuarios del país participa en esta crianza —involucrando a más de **800 000 productores/familias**—, con fuerte concentración en Cajamarca, Cusco, Áncash, Apurímac, Junín, Lima, Arequipa y Huancavelica (MIDAGRI, s. f.; INEI, 2025). En ganadería bovina, el Perú cuenta con aproximadamente **5,8 millones de cabezas de ganado vacuno**, concentradas en un **73 %** en la Sierra, con **63,9 %** de ganado criollo seguido de razas como **Brown Swiss (17,6 %)** y **Holstein (10,3 %)**, y alrededor de **428 782** productores dedicados a la producción de carne vacuna (MIDAGRI, s. f.).
+
+### 1.3.2. Segmento objetivo secundario: asociaciones, cooperativas y técnicos agropecuarios
+
+Como segmento secundario se consideran las asociaciones, cooperativas y otros criadores de cuyes o vacunos que necesitan sistematizar sus registros productivos para acceder a mejores mercados, créditos o certificaciones. También incluye a médicos veterinarios, técnicos y extensionistas agropecuarios que asesoran a múltiples fundos y requieren consultar historiales clínicos, reproductivos y alimenticios centralizados. Adicionalmente, la arquitectura multiempresa permite que el empresario principal comercialice licencias de acceso a otros productores y organizaciones de su rubro.
+
+**Características y sustento estadístico (INEI y MIDAGRI):**
+
+- **Baja asociatividad formal:** Según la **ENA del INEI**, solo el **6,7 %** de los productores agropecuarios a nivel nacional pertenece a alguna organización agraria (cooperativas, asociaciones de productores o comités), alcanzando una mayor proporción en la Selva (**12,9 %**) respecto de la Sierra y la Costa (INEI, 2025). La digitalización compartida mediante un esquema multiempresa resulta clave para fortalecer la gestión administrativa de estas organizaciones emergentes.
+- **Brecha crítica de asistencia técnica y capacitación:** De acuerdo con la **ENA del INEI**, únicamente entre el **3,8 % y 4,0 %** de los productores agropecuarios recibe asistencia técnica formal y alrededor del **6,6 %** accede a capacitaciones productivas (INEI, 2025), pese a que en los relevamientos censales más del **90 %** de los productores declara necesitar asistencia técnica para mejorar sus rendimientos (INEI, 2013). Esta brecha genera una demanda directa de herramientas que permitan a veterinarios, extensionistas y programas sectoriales del **MIDAGRI** (como **AGROIDEAS** y **AGRO RURAL**) monitorear a distancia el estado sanitario y genealógico de múltiples granjas.
+
+| Segmento | Actores clave | Indicadores oficiales de respaldo (INEI / MIDAGRI) | Necesidad atendida por AgriTech |
+| :--- | :--- | :--- | :--- |
+| **Principal** | Pequeños y medianos empresarios agropecuarios y criadores con parcelas (cultivos + vacunos/cuyes) | 2 213 506 productores con tierra; 81,8 % con ≤ 5 ha; 95,4 % agricultura familiar; 60,1 % ≥ 50 años; 49,4 % con primaria; ~57 % cría cuyes (> 25 M cabezas); ~5,8 M vacunos (73 % en Sierra) | Reemplazar cuadernos físicos por control integrado de parcelas, insumos, genealogía (consanguinidad), sanidad y ventas |
+| **Secundario** | Asociaciones, cooperativas, otros criadores, médicos veterinarios y extensionistas | 6,7 % de asociatividad nacional (12,9 % en Selva); 3,8 %–4,0 % con asistencia técnica y 6,6 % con capacitación frente a > 90 % de demanda censal | Aislamiento multiempresa para comercializar licencias e historiales clínicos/productivos centralizados para asesoría técnica |
 
 # Capítulo II: Recopilación y análisis de requisitos
 
@@ -184,9 +205,9 @@ Para ello se ha desarrollado distintos bloques enfocados en distintos temas dond
 
 ### 2.1.2 Registro de entrevistas
 
-#### 2.1.2.1 Ficha Técnica de la Entrevista
+#### 2.1.2.1 Ficha Técnica de la Entrevista 1
 
-- **Entrevistado:** Dueño / Administrador de la Granja D'Alejos.
+- **Entrevistado:** Demetrio Rojas – Dueño / Administrador de la Granja D'Alejos.
 - **Entrevistadores:** Equipo de AgroProyecciones.
 - **Objetivo principal:** Levantar las reglas de negocio, entidades, atributos, flujos operativos y métricas críticas de la granja (ganado vacuno, cuyes, cultivos y mejora genética) para diseñar la base de datos relacional y validar las hipótesis del MVP.
 - **Modalidad:** Virtual con grabación autorizada.
@@ -194,7 +215,7 @@ Para ello se ha desarrollado distintos bloques enfocados en distintos temas dond
 
 ![alt text](image-1.png)
 
-#### 2.1.2.2. Estructura y Cronograma de la Sesión
+#### 2.1.2.2. Estructura y Cronograma de la Sesión 1
 |Fase|Duración|Objetivo|
 |---|---|---|
 |I. Introducción y Apertura|5 min|Encuadre del proyecto, agradecimiento y solicitud de consentimiento para grabar|
@@ -204,21 +225,35 @@ Para ello se ha desarrollado distintos bloques enfocados en distintos temas dond
 |V. Módulo Pecuario: Ganado Vacuno|8 min|Control de ganado, sanidad, pesaje y alimentación.|
 |VI. Viabilidad Técnica, Usabilidad y Cierre|12 min|Dispositivos disponibles, conectividad, expectativas y acuerdos de MVP.|
 
+#### 2.1.2.3 Ficha Técnica de la Entrevista 2
+
+- **Entrevistado:** Jorge Rojas – Técnico en Jefe de la Granja D'Alejos.
+- **Entrevistadores:** Equipo de AgroProyecciones.
+- **Fecha:** 23 de noviembre de 2026.
+- **Inicio y duración en grabación:** Inicio en el minuto 0:30, con una duración total de 15 minutos.
+- **Objetivo principal:** Validar el flujo operativo diario desde la perspectiva técnica en campo (control sanitario, dosificación de tratamientos, raciones alimenticias, manejo de lotes/pozas y registro móvil en galpones) y recoger requerimientos del usuario técnico.
+- **Modalidad:** Virtual con grabación autorizada.
+
+#### 2.1.2.4. Estructura y Cronograma de la Sesión 2
+|Fase|Duración|Objetivo|
+|---|---|---|
+|I. Apertura y Rol Técnico|1 min|Presentación del entrevistado, contexto de su labor como Técnico en Jefe y validación del alcance.|
+|II. Control Sanitario y Tratamientos|4 min|Registro de diagnósticos, brotes en pozas, dosis de medicamentos y seguimiento clínico.|
+|III. Alimentación, Pesaje y Lotes|4 min|Estandarización de raciones por etapa, control de conversión alimenticia y movimientos de lote.|
+|IV. Registro Operativo en Campo y Alertas|4 min|Uso de dispositivos móviles en galpones, alertas de stock mínimo e incidencias.|
+|V. Cierre|2 min|Priorización de reportes diarios para el equipo técnico y acuerdos finales.|
+
 ### 2.1.3 Análisis de entrevistas
 
-A partir de la entrevista realizada al segmento principal (empresarios agropecuarios y criadores), se identificaron patrones claros en relación con las necesidades, dificultades y expectativas frente a la gestión de sus fundos. La entrevista, realizada a Demetrio Rojas, gerente de una granja dedicada a la crianza de vacunos de doble propósito y cuyes con mejoramiento genético, reveló que las personas de este segmento gestionan sus operaciones combinando la agricultura (2 hectáreas de alfalfa en el caso del señor Rojas) con la ganadería, apoyándose en un equipo de trabajo reducido y con tareas calendarizadas.
+A partir de las dos entrevistas realizadas —la primera a **Demetrio Rojas** (gerente y propietario de la Granja D'Alejos, segmento principal) y la segunda a **Jorge Rojas** (Técnico en Jefe de la Granja D'Alejos, perfil técnico-operativo)— se identificaron patrones convergentes respecto a las necesidades, dificultades y expectativas frente a la gestión integral del fundo. Ambos entrevistados coinciden (100 %) en que la operación combina cultivos forrajeros (2 hectáreas de alfalfa) con crianza de vacunos de doble propósito y cuyes con mejoramiento genético, apoyándose en un equipo reducido y tareas calendarizadas.
 
-En primer lugar, se evidenció que la principal dificultad operativa radica en la dependencia de registros manuales. El entrevistado manifestó que los datos sobre nacimientos, pesos, destetes, sexado y mortalidad se anotan en cuadernos y hojas físicas. Esta falta de digitalización genera una "ceguera administrativa", ya que el entrevistado indicó que la toma de decisiones, como cambios de raza o ajustes en la alimentación, se retrasa hasta por 15 o 30 días, tiempo en el que se comparan anotes manuales, lo que muchas veces resulta en pérdidas económicas o fracasos en los lotes de animales.
+En primer lugar, se evidenció que la principal dificultad operativa radica en la dependencia de registros manuales. En la primera entrevista se señaló que los datos de nacimientos, pesos, destetes, sexado y mortalidad se anotan en cuadernos físicos, provocando una "ceguera administrativa" que retrasa decisiones hasta por 15 o 30 días. En la segunda entrevista, Jorge Rojas confirmó este problema desde el trabajo diario en campo: al no contar con un registro digital centralizado, el historial de tratamientos sanitarios, dosis aplicadas y traslados entre pozas queda fragmentado entre anotaciones del personal de turno, elevando el riesgo de repetir medicamentos o subdosificar animales.
 
-Asimismo, se identificó una marcada preocupación por el control zootécnico y genético. El entrevistado destacó la necesidad de rastrear eventos veterinarios (desparasitaciones, vitaminas, tratamientos para neumonía o salmonelosis) y, sobre todo, de evitar cruces no adecuados entre líneas o razas. Actualmente, identificar si un problema de natalidad o mortalidad de crías se debe al macho o a las hembras toma hasta un año de prueba y error. Frente a ello, se valoró la necesidad de contar con una herramienta que les permita verificar el parentesco y optimizar la conversión alimenticia en tiempo real.
+En segundo lugar, ambos entrevistados (100 %) destacaron la criticidad del control zootécnico, genético y sanitario. Demetrio Rojas enfatizó la necesidad de evitar cruces consanguíneos entre líneas o razas, ya que detectar si un problema de natalidad proviene del macho o de las hembras toma hasta un año de prueba y error. Por su parte, Jorge Rojas profundizó en la necesidad de vincular cada diagnóstico (como brotes de salmonelosis en cuyes o mastitis en vacunos) con la salida real de medicamentos del almacén y de estandarizar las raciones de forraje y concentrado según la etapa productiva (lactancia, recría y engorde) para detectar desviaciones de consumo oportunamente.
 
-Por otro lado, se detectaron limitaciones tecnológicas y de acceso a la información. El entrevistado señaló que, aunque existen experiencias internacionales de monitoreo con sensores, en el sector rural peruano la falta de herramientas digitales limita el crecimiento. Se enfatizó la necesidad de un aplicativo que no solo registre datos, sino que también brinde información oportuna sobre el comportamiento del mercado (precios de la carne, fenómenos climáticos) y alertas tempranas ante cambios bruscos de estación, los cuales incrementan la mortalidad en cuyes.
+En tercer lugar, respecto a la adopción tecnológica y las alertas tempranas, los dos entrevistados subrayaron que la solución debe ser intuitiva y usable desde teléfonos móviles en los propios corrales y parcelas, evitando que los operarios tengan que transcribir apuntes al final de la jornada. Jorge Rojas resaltó como prioridad contar con alertas automáticas de stock mínimo de insumos veterinarios, partos próximos e incidencias operativas, mientras que Demetrio Rojas valoró los reportes consolidados diarios y la información oportuna ante cambios climáticos bruscos.
 
-Desde la perspectiva del acceso operativo, se observó que la solución debe ser intuitiva, dado que el personal de campo (asistentes) es quien registrará los datos diarios. El entrevistado subrayó que la plataforma debe adaptarse a la rutina del fundo y permitir la consulta desde dispositivos móviles o computadoras, eliminando la necesidad de estar físicamente presente en los corrales para revisar el avance de la producción.
-
-En cuanto al segmento secundario (asociaciones, cooperativas, criadores de cuyes y técnicos/veterinarios), no se cuenta aún con entrevistas registradas que permitan un sustento estadístico. Sin embargo, a partir de las hipótesis del proyecto, se proyecta que estos usuarios demandarán funcionalidades de centralización de información, historiales clínicos compartidos y herramientas para la comercialización de licencias, lo cual deberá validarse en futuras iteraciones.
-
-Finalmente, se concluye que una solución para el sector agropecuario debe ser accesible, bilingüe o de lenguaje sencillo, adaptable a la baja conectividad y centrada en la trazabilidad en tiempo real. A partir de estos hallazgos, se define el siguiente arquetipo preliminar para el segmento principal: "El empresario agropecuario empírico", un gerente que posee fundos mixtos, trabaja con personal reducido, necesita digitalizar sus cuadernos de campo para evitar la consanguinidad, optimizar la alimentación y tomar decisiones basadas en datos para asegurar la rentabilidad de su negocio.
+De este modo, la segunda entrevista permitió validar los requerimientos del perfil técnico-operativo que interactúa directamente con los módulos de sanidad, alimentación, inventario e incidencias. A partir de ambos levantamientos se consolidan dos arquetipos complementarios: **"El empresario agropecuario empírico"** (orientado a la rentabilidad, control genético y toma de decisiones gerenciales) y **"El técnico agropecuario de campo"** (enfocado en la trazabilidad clínica, dosificación exacta de insumos, raciones y respuesta rápida ante alertas diarias).
 
 
 
@@ -1848,8 +1883,6 @@ En esta sección se documentan las consultas desarrolladas sobre las dos bases d
 
 Cada integrante implementa cinco consultas sobre los módulos de su área. Entre ellas hay un procedimiento de reporte con `HAVING`, subconsultas y manejo de errores, y un procedimiento con cursor, `IF-ELSE` y manejo de errores. Cada integrante usa su propio rango de códigos de error para `THROW` (Alvaro 51000, Mauricio 52000, Renzo 53000 y José 54000). Los triggers y los procedimientos del proceso diario se describen en la sección 4.3.1.
 
-Las consultas marcadas como *por desarrollar* tienen una plantilla comentada en el archivo de cada integrante.
-
 #### A. Alvaro – Ganadería y genética
 
 - **Archivo:** [`alvaro.sql`](Capitulo_4_Implementacion_de_base_de_datos/scripts/04_consultas/alvaro.sql)
@@ -1990,13 +2023,41 @@ La empresa 1 tiene una sola incidencia pendiente: `Daño de infraestructura` de 
 | :---: | :--- | :--- | :--- | :--- |
 | **16** | **Ingresos Comerciales por Línea de Producto** | RF-08, RF-09 | `Venta`, `Detalle_Venta` | Clasificación con `CASE` sobre las columnas exclusivas (`id_animal`, `id_lote_animal`, `id_cosecha`) para totalizar comprobantes, volúmenes e ingresos de ventas pagadas. |
 | **17** | **Resumen Ejecutivo Multiempresa** | RF-08, RF-11 | `Empresa`, `Parcela`, `Animal`, `Lote_Animal`, `Venta`, `Alerta` | Subconsultas correlacionadas por empresa: parcelas, animales vivos, lotes activos, animales en lotes, ventas acumuladas y alertas pendientes. |
-| **18** | **Clientes Más Rentables** | | `Cliente`, `Venta`, `Detalle_Venta` | Procedimiento de reporte con `HAVING`, subconsulta y `TRY…CATCH`. *Por desarrollar.* |
-| **19** | **Reporte Mensual por Empresa** | | `Empresa`, `Venta`, `Reporte_Diario`, `Alerta` | Procedimiento con cursor, `IF-ELSE` y `TRY…CATCH`. *Por desarrollar.* |
-| **20** | **Margen por Línea de Producto** | | `Venta`, `Detalle_Venta` | *Por desarrollar.* |
+| **18** | **Clientes Más Rentables** | RF-08, RF-09 | `Cliente`, `Venta`, `Detalle_Venta` | Procedimiento `dbo.sp_Reporte_Clientes_Rentables`: agrupa ventas pagadas por cliente en un rango de fechas (`cantidad_comprobantes`, `unidades_vendidas`, `monto_total_gastado`, `ticket_promedio`); `HAVING` con subconsulta para filtrar quienes igualan o superan el promedio de la empresa; `TRY…CATCH` y `THROW 54000–54002`. |
+| **19** | **Reporte Mensual por Empresa** | RF-08, RF-11, RF-14 | `Empresa`, `Venta`, `Reporte_Diario`, `Alerta` | Procedimiento `dbo.sp_Reporte_Mensual_Empresa`: `CURSOR` sobre empresas activas (`estado = 1`) para consolidar ventas pagadas, comprobantes, alertas pendientes/críticas del mes y días con `nivel_riesgo = 'Alto'`; `IF-ELSE` clasifica la situación (`Crítica`, `En observación`, `Estable`); `TRY…CATCH` y `THROW 54010–54011`. |
+| **20** | **Participación y Rendimiento Comercial por Línea de Producto** | RF-08, RF-09 | `Venta`, `Detalle_Venta` | Clasificación con `CASE` (`Animal`, `Lote`, `Cosecha`) sobre ventas pagadas para calcular líneas vendidas, cantidad, ingreso total, precio unitario promedio y % de participación con `SUM(...) OVER ()` (aclarando ausencia de costo directo). |
 
 ##### Evidencia de ejecución
 
-> *Espacio reservado para las capturas de pantalla de ejecución y resultados de `jose.sql` en SQL Server Management Studio (SSMS).*
+**Consulta 16. Ingresos comerciales por línea de producto**
+
+![Resultado de la consulta 16](Capitulo_4_Implementacion_de_base_de_datos/imagenes/j-sql-1.png)
+
+En la empresa 1 (`Fundo AgroProyectados S.A.C.`), la línea `Animal individual` aporta S/ 3 800.00 (1 comprobante por la venta del toro `VAC-007`), `Lote de animales` suma S/ 1 850.00 (2 comprobantes y 45 cuyes del lote `LOTE-CUY-2026-01`) y `Cosecha agrícola` registra S/ 1 200.00 (1 comprobante por 3 000 kg de alfalfa). La factura pendiente `F001-000121` (S/ 3 000.00) queda excluida por el filtro `estado = 'Pagado'`.
+
+**Consulta 17. Resumen ejecutivo multiempresa**
+
+![Resultado de la consulta 17](Capitulo_4_Implementacion_de_base_de_datos/imagenes/j-sql-2.png)
+
+Consolida el estado operativo y comercial de las tres empresas activas ordenadas por ingresos pagados: `Fundo AgroProyectados S.A.C.` encabeza con S/ 6 850.00 (3 parcelas, 6 animales vivos, 3 lotes activos y 80 animales en lotes), seguida de `Asociación Agropecuaria Valle del Mantaro` con S/ 4 000.00 (2 parcelas, 2 animales vivos, 1 lote activo y 18 animales en lotes) y `Granja San Isidro E.I.R.L.` con S/ 1 540.00 (1 parcela, 4 animales vivos, 2 lotes activos y 44 animales en lotes).
+
+**Consulta 18. Clientes más rentables**
+
+> *Espacio reservado para la captura de pantalla de la Consulta 18 (`dbo.sp_Reporte_Clientes_Rentables`) en SSMS.*
+
+Al ejecutar el procedimiento para la empresa 1 entre `'2026-06-01'` y `'2026-12-31'`, el promedio de compra pagada por cliente en el periodo es S/ 3 425.00 (entre `Distribuidora Carnes del Sur S.A.C.` con S/ 5 650.00 y `María Elena Quispe Vargas` con S/ 1 200.00). La cláusula `HAVING` filtra únicamente a `Distribuidora Carnes del Sur S.A.C.` (2 comprobantes, 46 unidades y ticket promedio de S/ 2 825.00).
+
+**Consulta 19. Reporte mensual por empresa**
+
+> *Espacio reservado para la captura de pantalla de la Consulta 19 (`dbo.sp_Reporte_Mensual_Empresa`) en SSMS.*
+
+Recorre con un `CURSOR` las tres empresas activas para noviembre de 2026 (`@anio = 2026, @mes = 11`), obteniendo las ventas pagadas del mes en cada fundo (S/ 4 850.00 en la empresa 1, S/ 4 000.00 en la empresa 3 y S/ 1 140.00 en la empresa 2, con 1 comprobante cada una) junto con sus indicadores de alertas y días de riesgo alto, y asignando la clasificación mensual mediante `IF-ELSE`.
+
+**Consulta 20. Participación y rendimiento comercial por línea de producto**
+
+![Resultado de la consulta 20](Capitulo_4_Implementacion_de_base_de_datos/imagenes/j-sql-3.png)
+
+Dado que `dbo.Detalle_Venta` no almacena costo directo unitario, la consulta evalúa el rendimiento comercial y el peso porcentual de cada línea sobre el total de ventas pagadas de la plataforma (S/ 12 390.00): `Lote` concentra el 42.70 % (S/ 5 290.00 en 5 líneas y 90 unidades), `Animal` el 30.67 % (S/ 3 800.00 en 1 línea) y `Cosecha` el 26.63 % (S/ 3 300.00 en 2 líneas y 9 000 kg).
 
 #### E. Medición y optimización del rendimiento
 
@@ -2016,7 +2077,7 @@ Anotar siempre lo que realmente muestre el plan: si después de crear el índice
 | Alvaro | Consulta 2 – Evolución de ganancia de peso | Índice no agrupado `IX_ControlPeso_Animal_Fecha` sobre `dbo.Control_Peso (id_animal, fecha_pesaje) INCLUDE (peso_registrado)` | 36 → 14 (en `Control_Peso`) | 0 ms → 16 ms | Index Seek + Key Lookup → Index Seek |
 | Mauricio | Consulta 6 – Control de stock actual y alertas de reposición | Índice no agrupado `IX_Kardex_Insumo_Tipo` sobre `dbo.Kardex_Inventario (id_insumo, tipo_movimiento) INCLUDE (cantidad)` | 227 → 12 (en `Kardex_Inventario`) | 15 ms → 0 ms | Clustered Index Scan → Index Seek |
 | Renzo | Consulta 15 – Incidencias abiertas por responsable | Índice no agrupado `IX_Incidencia_Empresa_Estado` sobre `dbo.Incidencia (id_empresa, estado) INCLUDE (id_tipo_incidencia, id_trabajador_responsable, prioridad, fecha_reporte)` | 78 → 4 (en `Incidencia`) | 16 ms → 0 ms | Clustered Index Scan → Index Seek |
-| José | | | | | |
+| José | Consulta 16 (variante filtrada por periodo) – Ingresos comerciales por línea de producto | Índices no agrupados cobertores `IX_Venta_Empresa_Estado_Fecha` sobre `dbo.Venta (id_empresa, estado, fecha_venta) INCLUDE (id_cliente, monto_total)` e `IX_DetalleVenta_IdVenta_Linea` sobre `dbo.Detalle_Venta (id_venta) INCLUDE (id_animal, id_lote_animal, id_cosecha, cantidad, precio_unitario)` | *(completar tras captura)* | *(completar tras captura)* | *(completar tras captura)* |
 
 ##### Evidencia de la medición
 
@@ -2084,7 +2145,25 @@ Lecturas y tiempos después del índice:
 
 Antes del índice, SQL Server recorría toda la tabla `Incidencia` (*Clustered Index Scan*, 78 lecturas lógicas y 16 ms de CPU) para filtrar las incidencias no cerradas de la empresa 1. Al crear el índice cubriente `IX_Incidencia_Empresa_Estado` (que incluye `id_tipo_incidencia`, `id_trabajador_responsable`, `prioridad` y `fecha_reporte`), pasa a usar *Index Seek* sin necesidad de *Key Lookup*: las lecturas lógicas en `Incidencia` bajan de 78 a 4 (95 % menos) y el tiempo de CPU baja de 16 ms a 0 ms.
 
-> *Espacio reservado para las capturas de José: plan de ejecución y estadísticas antes y después del índice.*
+**José – Consulta 16 (variante filtrada por periodo). Ingresos comerciales por línea de producto** (en `AgriTechDB_Masiva`)
+
+Plan de ejecución antes del índice:
+
+> *Espacio reservado para la captura del plan de ejecución antes de crear los índices.*
+
+Lecturas y tiempos antes del índice:
+
+> *Espacio reservado para la captura de la pestaña Mensajes (`SET STATISTICS IO, TIME`) antes de crear los índices.*
+
+Plan de ejecución después del índice:
+
+> *Espacio reservado para la captura del plan de ejecución después de crear `IX_Venta_Empresa_Estado_Fecha` e `IX_DetalleVenta_IdVenta_Linea`.*
+
+Lecturas y tiempos después del índice:
+
+> *Espacio reservado para la captura de la pestaña Mensajes (`SET STATISTICS IO, TIME`) después de crear los índices.*
+
+> *Espacio reservado para la interpretación comparativa de lecturas lógicas, CPU y cambio de operador (Scan/Key Lookup → Index Seek) una vez registradas las capturas.*
 
 ---
 
@@ -2193,13 +2272,31 @@ Siete incidencias cumplen al menos una condición: dos tienen 4 o más comentari
 
 | N.º | Consulta | Técnica y lógica desarrollada |
 | :---: | :--- | :--- |
-| **10** | **Evolución diaria de ventas por empresa en un rango de fechas** | *Por desarrollar.* |
-| **11** | **Productos más vendidos en los reportes** | *Por desarrollar.* |
-| **12** | **Días con alertas críticas por encima de un umbral** | *Por desarrollar.* |
+| **10** | **Evolución diaria de ventas por empresa en un rango de fechas** | Pipeline `$match` por `id_empresa` y rango UTC (`2026-10-01` a `2026-12-14` en hora de Lima) → `$project` formateando `fecha` con `$dateToString` (`timezone: "America/Lima"`) y exponiendo `ventas.total_dia`, `ventas.cantidad_comprobantes` y `nivel_riesgo` → `$sort` cronológico ascendente. |
+| **11** | **Productos más vendidos en los reportes** | Doble `$match` + `$unwind` sobre `ventas.comprobantes` (filtrando `estado: "Pagado"`) → `$unwind` de `ventas.comprobantes.productos` → `$group` por `{producto, tipo}` sumando `cantidad`, `subtotal` y apariciones → `$project` con `$round` → `$sort` descendente por subtotal. |
+| **12** | **Días con alertas críticas por encima de un umbral** | `$match` sobre `indicadores.alertas_criticas >= 1` (aprovechando `IX_reportes_alertas_criticas`) → `$project` con empresa, fecha en Lima, `nivel_riesgo`, `alertas_criticas` y `alertas_pendientes` → `$sort` descendente por alertas críticas y fecha. |
 
 ##### Evidencia de ejecución
 
-> *Espacio reservado para las capturas de pantalla de ejecución y resultados de `jose.js` en MongoDB Compass.*
+**Consulta 10. Evolución diaria de ventas por empresa en un rango de fechas**
+
+> *Espacio reservado para la captura de pantalla de la Consulta 10 en MongoDB Compass.*
+
+Devuelve los 75 snapshots diarios de la empresa 1 del 01/10/2026 al 14/12/2026 con fecha convertida a `America/Lima`, mostrando la evolución diaria junto con el nivel de riesgo y resaltando los días con facturación registrada: 16/10/2026 (S/ 800), 17/10/2026 (S/ 1 200), 28/11/2026 (S/ 4 850) y 06/12/2026 (S/ 3 000 pendiente).
+
+**Consulta 11. Productos más vendidos en los reportes**
+
+![Resultado de la consulta NoSQL 11](Capitulo_4_Implementacion_de_base_de_datos/imagenes/j-mongo-2.png)
+
+Agrupa únicamente los comprobantes con estado `"Pagado"` (excluyendo la factura pendiente `F001-000121`) y ordena los cinco productos comercializados por ingreso: `Vacuno Holstein` (`Animal`, S/ 3 800, 1 unidad), `Cuy de engorde` (`Lote`, S/ 3 390, 85 unidades en 4 apariciones), `Avena Forrajera` (`Cosecha`, S/ 2 100, 6 000 kg), `Ovino Corriedale` (`Lote`, S/ 1 900, 5 unidades) y `Alfalfa` (`Cosecha`, S/ 1 200, 3 000 kg), totalizando S/ 12 390 al igual que SQL Server.
+
+**Consulta 12. Días con alertas críticas por encima de un umbral**
+
+![Resultado de la consulta NoSQL 12 (inicio)](Capitulo_4_Implementacion_de_base_de_datos/imagenes/j-mongo-1.png)
+
+![Resultado de la consulta NoSQL 12 (cierre)](Capitulo_4_Implementacion_de_base_de_datos/imagenes/j-mongo-3.png)
+
+Lista todos los reportes diarios con al menos una alerta crítica (`indicadores.alertas_criticas >= 1`), encabezados por la empresa 1 entre el 01/12/2026 y el 14/12/2026 con 2 alertas críticas simultáneas (brote sanitario y consanguinidad) y `nivel_riesgo: "Alto"`, además de los días con 1 alerta crítica en las tres empresas.
 
 ---
 
@@ -2311,9 +2408,24 @@ Resultado y tiempos en MongoDB:
 
 - **Archivos:** [`jose.sql`](Capitulo_4_Implementacion_de_base_de_datos/scripts/04_consultas/jose.sql) y [`jose.js`](Capitulo_4_Implementacion_de_base_de_datos/scripts/04_consultas/jose.js)
 
+La consulta agrupa todas las ventas con estado `Pagado` por tipo de producto (`Lote`, `Animal` y `Cosecha`), devolviendo líneas vendidas, cantidad total e ingreso acumulado sobre las copias multiplicadas por 1000 (`AgriTechDB_Masiva` y `AgriTechNoSQL_Masiva`).
+
 ##### Evidencia de ejecución
 
-> *Espacio reservado para las capturas de José: resultado y tiempos en SSMS, salida de MongoDB Compass y conclusión.*
+Resultado y tiempo en SQL Server:
+
+> *Espacio reservado para las capturas de resultado y `SET STATISTICS TIME ON` en SSMS.*
+
+Resultado y tiempos en MongoDB:
+
+> *Espacio reservado para la captura de ejecución de las 6 corridas y mediana en MongoDB Compass.*
+
+| Motor | Tiempos de las 6 ejecuciones (ms) | Mediana sin la primera |
+| :--- | :--- | :---: |
+| SQL Server | *(pendiente de captura)* | ***(pendiente)*** |
+| MongoDB | *(pendiente de captura)* | ***(pendiente)*** |
+
+> *Espacio reservado para la conclusión comparativa una vez obtenidos los tiempos reales en ambos motores.*
 
 # Bibliografía
 
@@ -2322,5 +2434,8 @@ Resultado y tiempos en MongoDB:
 - Adewusi, A. O., Chiekezie, N. R., & Eyo-Udo, N. L. (2023). Blockchain technology in agriculture: Enhancing supply chain transparency and traceability. *Finance & Accounting Research Journal, 5*(12), 479–501. https://doi.org/10.51594/farj.v5i12.1514
 - Carvalho, I., Sá, F., & Bernardino, J. (2023). Performance evaluation of NoSQL document databases: Couchbase, CouchDB, and MongoDB. *Algorithms, 16*(2), 78. https://doi.org/10.3390/a16020078
 - Coronel, C., & Morris, S. (2023). *Database systems: Design, implementation, & management* (14.ª ed.). Cengage Learning.
+- Instituto Nacional de Estadística e Informática [INEI]. (2013). *Resultados definitivos: IV Censo Nacional Agropecuario 2012*. https://www.gob.pe/institucion/inei/informes-publicaciones/188806-resultados-definitivos-censo-nacional-agropecuario-2012
+- Instituto Nacional de Estadística e Informática [INEI]. (2025). *Productores agropecuarios: Principales resultados de la Encuesta Nacional Agropecuaria (ENA) 2018–2019 y 2022–2024*. https://www.gob.pe/institucion/inei/informes-publicaciones/6879473-productores-agropecuarios-principales-resultados-de-la-encuesta-nacional-agropecuaria-ena-2018-2019-y-2022-2024
 - Kausar, M. A., Nasar, M., & Soosaimanickam, A. (2022). A study of performance and comparison of NoSQL databases: MongoDB, Cassandra, and Redis using YCSB. *Indian Journal of Science and Technology, 15*(31), 1532–1540. https://doi.org/10.17485/ijst/v15i31.1352
+- Ministerio de Desarrollo Agrario y Riego [MIDAGRI]. (s. f.). *Estadísticas de producción agropecuaria y Sistema Integrado de Estadística Agraria (SIEA)*. Gobierno del Perú. https://www.gob.pe/midagri
 - MongoDB. (s. f.). *Schema validation*. Recuperado el 14 de diciembre de 2026, de https://www.mongodb.com/docs/manual/core/schema-validation/
