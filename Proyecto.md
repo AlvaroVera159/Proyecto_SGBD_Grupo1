@@ -8,7 +8,7 @@
 <br>
 <center>SW609U Sistemas de Gestión de Base de Datos</center>
 <br>
-<center>Entregable Capítulo 1</center>
+<center>Entregable Final</center>
 <br>
 <center>DOCENTE: Berrocal Navarro Richard Leonardo</center>
 <br>
@@ -2427,11 +2427,40 @@ Resultado y tiempos en MongoDB:
 
 > *Espacio reservado para la conclusión comparativa una vez obtenidos los tiempos reales en ambos motores.*
 
+# Conclusiones
+
+## Conclusiones y recomendaciones
+
+### Conclusiones
+
+1. **Las entrevistas definieron el diseño de la base de datos.** La entrevista al segmento principal mostró que los productores registran nacimientos, pesos, tratamientos y uso de insumos en cuadernos, y que esto retrasa decisiones como evitar cruces consanguíneos o ajustar la alimentación. A partir de ello se definieron 14 requisitos funcionales, 8 no funcionales y 33 reglas de negocio, que son la base de las 41 entidades del modelo.
+
+2. **El modelo relacional asegura la integridad de las transacciones.** La base `AgriTechDB` en SQL Server implementa las 41 tablas con llaves primarias y foráneas, restricciones `CHECK` y `UNIQUE`, seguridad a nivel de fila para separar los datos de cada empresa, 20 triggers y procedimientos almacenados. Las reglas que involucran varias tablas, como impedir un empadre entre parientes, evitar el stock negativo o registrar cada cambio de un animal en `Historial_Animal`, se validan en la propia base de datos y no dependen de la aplicación.
+
+3. **El modelo de documentos complementa al relacional.** Las cuatro colecciones de MongoDB (`historial_animal`, `bitacora_campo`, `incidencias` y `reportes_diarios`) guardan la información de estructura variable: historiales que crecen con el tiempo, mediciones que cambian en cada visita, hilos de comentarios y reportes que no deben cambiar después de generarse. Los patrones aplicados (documentos embebidos, polimórfico, árbol con arreglo de ancestros, bucket por día, instantánea y campos calculados) permiten responder en una sola lectura lo que en SQL Server requiere unir varias tablas. Los validadores `$jsonSchema` mantienen la calidad de los datos aunque el esquema sea flexible.
+
+4. **Medir antes de optimizar mejora las consultas.** El análisis de los planes de ejecución en la base con datos masivos permitió proponer índices no agrupados según lo que mostraba cada plan. En las consultas medidas, las lecturas lógicas bajaron de 227 a 12 y de 78 a 4, y el plan pasó de *Clustered Index Scan* a *Index Seek*. En la consulta de ganancia de peso, las lecturas bajaron de 36 a 14 al eliminar el *Key Lookup*.
+
+5. **Ningún motor es superior en todos los casos.** En la comparación con los mismos datos, MongoDB fue unas 4 veces más rápido en la ganancia de peso por raza (81 ms frente a 320 ms), porque el documento ya guarda los pesajes y el resumen calculado. SQL Server fue más rápido en la pérdida por tipo de siniestro (28 ms frente a 45 ms), y en las incidencias abiertas por prioridad ambos tuvieron prácticamente el mismo tiempo. El rendimiento depende de cómo se modelan los datos para cada consulta, más que del motor.
+
+6. **La arquitectura híbrida es adecuada para AgriTech.** SQL Server se mantiene como fuente principal de las transacciones (ventas, inventario, reproducción y sanidad), y MongoDB, como apoyo para historiales, bitácoras, incidencias y reportes. Así, el productor puede pasar de los cuadernos a un sistema que controla la consanguinidad, la trazabilidad de insumos y las alertas diarias.
+
+### Recomendaciones
+
+1. **Validar el modelo con más productores.** Realizar más entrevistas a cada segmento, en especial a veterinarios, técnicos y cooperativas, para confirmar los requisitos con mayor sustento estadístico antes de desarrollar la aplicación.
+
+2. **Sincronizar automáticamente ambas bases.** Hoy los documentos de MongoDB se cargan con un script, a partir de los mismos datos de prueba de SQL Server. Se recomienda un proceso automático que actualice el documento cuando cambie su fila de origen (`id_sql`), ya sea desde la aplicación o con *Change Data Capture* en una edición de SQL Server que incluya SQL Server Agent.
+
+3. **Revisar los índices con datos reales.** Los índices se propusieron con datos de prueba multiplicados por 1000. Cuando el sistema esté en uso, conviene volver a revisar los planes de ejecución y las estadísticas de uso de los índices, y eliminar los que no se usen, porque cada índice hace más lentas las inserciones.
+
+4. **Pasar a una edición con SQL Server Agent.** El proceso diario de alertas y reportes se programa con el Programador de tareas de Windows porque SQL Server Express no incluye SQL Server Agent. En producción, conviene usar una edición que lo incluya o un servicio en la nube, junto con copias de seguridad automáticas.
+
+5. **Preparar el crecimiento de MongoDB.** Si aumentan las empresas y los registros, se recomienda configurar un conjunto de réplicas para alta disponibilidad y evaluar el *sharding* por `id_empresa`.
+
+6. **Desarrollar la aplicación móvil sobre este modelo.** El siguiente paso es construir el MVP descrito en la sección 1.2.2 (registro diario de insumos y ficha zootécnica con verificación de parentesco) sobre ambas bases, con una interfaz sencilla para el personal de campo y funcionamiento con baja conectividad.
+
 # Bibliografía
 
-<!-- Formato APA 7: referencias en orden alfabético y con sangría francesa (0,5") aplicada en el documento de Word final. -->
-
-- Adewusi, A. O., Chiekezie, N. R., & Eyo-Udo, N. L. (2023). Blockchain technology in agriculture: Enhancing supply chain transparency and traceability. *Finance & Accounting Research Journal, 5*(12), 479–501. https://doi.org/10.51594/farj.v5i12.1514
 - Carvalho, I., Sá, F., & Bernardino, J. (2023). Performance evaluation of NoSQL document databases: Couchbase, CouchDB, and MongoDB. *Algorithms, 16*(2), 78. https://doi.org/10.3390/a16020078
 - Coronel, C., & Morris, S. (2023). *Database systems: Design, implementation, & management* (14.ª ed.). Cengage Learning.
 - Instituto Nacional de Estadística e Informática [INEI]. (2013). *Resultados definitivos: IV Censo Nacional Agropecuario 2012*. https://www.gob.pe/institucion/inei/informes-publicaciones/188806-resultados-definitivos-censo-nacional-agropecuario-2012
@@ -2439,3 +2468,14 @@ Resultado y tiempos en MongoDB:
 - Kausar, M. A., Nasar, M., & Soosaimanickam, A. (2022). A study of performance and comparison of NoSQL databases: MongoDB, Cassandra, and Redis using YCSB. *Indian Journal of Science and Technology, 15*(31), 1532–1540. https://doi.org/10.17485/ijst/v15i31.1352
 - Ministerio de Desarrollo Agrario y Riego [MIDAGRI]. (s. f.). *Estadísticas de producción agropecuaria y Sistema Integrado de Estadística Agraria (SIEA)*. Gobierno del Perú. https://www.gob.pe/midagri
 - MongoDB. (s. f.). *Schema validation*. Recuperado el 14 de diciembre de 2026, de https://www.mongodb.com/docs/manual/core/schema-validation/
+
+# Anexos
+
+## Anexo A. Videos de exposiciones
+
+- **URL del video:** https://youtu.be/W5RKqY2xTDg
+
+## Anexo B. Video About-the-Team
+
+- **URL del video:** https://youtu.be/mhriIc72RzA
+
