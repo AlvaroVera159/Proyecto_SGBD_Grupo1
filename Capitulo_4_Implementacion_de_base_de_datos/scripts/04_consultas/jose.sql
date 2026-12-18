@@ -317,7 +317,7 @@ GO
 GO
 
 -- -----------------------------------------------------------------------------
--- Consulta 20 (nueva): Participación y rendimiento comercial por línea de producto
+-- Consulta 20: Participación y rendimiento comercial por línea de producto
 -- Nota técnica: dbo.Detalle_Venta no almacena costo directo unitario, por lo que
 -- se mide participación porcentual y rendimiento comercial por línea de producto.
 -- -----------------------------------------------------------------------------

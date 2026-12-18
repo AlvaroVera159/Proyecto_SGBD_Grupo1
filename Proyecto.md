@@ -78,7 +78,7 @@ A través de nuestra plataforma, resolvemos problemas críticos del día a día,
 | **¿Dónde? (Where)** | En fundos y granjas de pequeños y medianos productores (parcelas de cultivo y corrales de vacunos y cuyes), con acceso desde celular o computadora. |
 | **¿Cuándo? (When)** | En la operación diaria y durante todo el ciclo productivo: siembra, uso de insumos, empadre, gestación, engorde, sanidad y venta. |
 | **¿Cómo? (How)** | Con AgriTech, un sistema de base de datos relacional que integra parcelas, lotes, animales, genealogía, sanidad, alimentación, producción y ventas, con roles de acceso, reportes, alertas y estructura multiempresa. |
-| **¿Cuánto? (How much)** | Costo de desarrollo e implementación (por definir), modelo de licencias o suscripción para otros criadores, y ahorro esperado por menor desperdicio de insumos y mayor valor del ganado en las 2 hectáreas de cultivo. |
+| **¿Cuánto? (How much)** | Inversión inicial acotada al desarrollo del MVP sobre motores gratuitos en etapa inicial (SQL Server Express y MongoDB Community), modelo de licencias o suscripción para otros criadores, y ahorro esperado por menor desperdicio de insumos y mayor valor del ganado en las 2 hectáreas de cultivo. |
 
 #### Problemática Central
 
@@ -227,12 +227,13 @@ Para ello se ha desarrollado distintos bloques enfocados en distintos temas dond
 
 #### 2.1.2.3 Ficha Técnica de la Entrevista 2
 
-- **Entrevistado:** Jorge Rojas – Técnico en Jefe de la Granja D'Alejos.
+- **Entrevistado:** Jorge Rojas – Técnico en Jefe de la Granja D'Alejos (56 años, distrito de San Jerónimo, Cusco).
 - **Entrevistadores:** Equipo de AgroProyecciones.
 - **Fecha:** 23 de noviembre de 2026.
 - **Inicio y duración en grabación:** Inicio en el minuto 0:30, con una duración total de 15 minutos.
 - **Objetivo principal:** Validar el flujo operativo diario desde la perspectiva técnica en campo (control sanitario, dosificación de tratamientos, raciones alimenticias, manejo de lotes/pozas y registro móvil en galpones) y recoger requerimientos del usuario técnico.
 - **Modalidad:** Virtual con grabación autorizada.
+- **Link de Entrevista:** https://youtu.be/G3XpaJCpD4E
 
 #### 2.1.2.4. Estructura y Cronograma de la Sesión 2
 |Fase|Duración|Objetivo|
@@ -2031,31 +2032,31 @@ La empresa 1 tiene una sola incidencia pendiente: `Daño de infraestructura` de 
 
 **Consulta 16. Ingresos comerciales por línea de producto**
 
-![Resultado de la consulta 16](Capitulo_4_Implementacion_de_base_de_datos/imagenes/j-sql-1.png)
+![Resultado de la consulta 16](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_consulta16.png)
 
 En la empresa 1 (`Fundo AgroProyectados S.A.C.`), la línea `Animal individual` aporta S/ 3 800.00 (1 comprobante por la venta del toro `VAC-007`), `Lote de animales` suma S/ 1 850.00 (2 comprobantes y 45 cuyes del lote `LOTE-CUY-2026-01`) y `Cosecha agrícola` registra S/ 1 200.00 (1 comprobante por 3 000 kg de alfalfa). La factura pendiente `F001-000121` (S/ 3 000.00) queda excluida por el filtro `estado = 'Pagado'`.
 
 **Consulta 17. Resumen ejecutivo multiempresa**
 
-![Resultado de la consulta 17](Capitulo_4_Implementacion_de_base_de_datos/imagenes/j-sql-2.png)
+![Resultado de la consulta 17](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_consulta17.png)
 
 Consolida el estado operativo y comercial de las tres empresas activas ordenadas por ingresos pagados: `Fundo AgroProyectados S.A.C.` encabeza con S/ 6 850.00 (3 parcelas, 6 animales vivos, 3 lotes activos y 80 animales en lotes), seguida de `Asociación Agropecuaria Valle del Mantaro` con S/ 4 000.00 (2 parcelas, 2 animales vivos, 1 lote activo y 18 animales en lotes) y `Granja San Isidro E.I.R.L.` con S/ 1 540.00 (1 parcela, 4 animales vivos, 2 lotes activos y 44 animales en lotes).
 
 **Consulta 18. Clientes más rentables**
 
-![Compilación exitosa de la consulta 18](Capitulo_4_Implementacion_de_base_de_datos/imagenes/j-sql-4.png)
+![Compilación exitosa de la consulta 18](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_consulta18.png)
 
 Al ejecutar el procedimiento para la empresa 1 entre `'2026-06-01'` y `'2026-12-31'`, el promedio de compra pagada por cliente en el periodo es S/ 3 425.00 (entre `Distribuidora Carnes del Sur S.A.C.` con S/ 5 650.00 y `María Elena Quispe Vargas` con S/ 1 200.00). La cláusula `HAVING` filtra únicamente a `Distribuidora Carnes del Sur S.A.C.` (2 comprobantes, 46 unidades y ticket promedio de S/ 2 825.00).
 
 **Consulta 19. Reporte mensual por empresa**
 
-![Compilación exitosa de la consulta 19](Capitulo_4_Implementacion_de_base_de_datos/imagenes/j-sql-5.png)
+![Compilación exitosa de la consulta 19](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_consulta19.png)
 
 Recorre con un `CURSOR` las tres empresas activas para noviembre de 2026 (`@anio = 2026, @mes = 11`), obteniendo las ventas pagadas del mes en cada fundo (S/ 4 850.00 en la empresa 1, S/ 4 000.00 en la empresa 3 y S/ 1 140.00 en la empresa 2, con 1 comprobante cada una) junto con sus indicadores de alertas y días de riesgo alto, y asignando la clasificación mensual mediante `IF-ELSE`.
 
 **Consulta 20. Participación y rendimiento comercial por línea de producto**
 
-![Resultado de la consulta 20](Capitulo_4_Implementacion_de_base_de_datos/imagenes/j-sql-3.png)
+![Resultado de la consulta 20](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_consulta20.png)
 
 Dado que `dbo.Detalle_Venta` no almacena costo directo unitario, la consulta evalúa el rendimiento comercial y el peso porcentual de cada línea sobre el total de ventas pagadas de la plataforma (S/ 12 390.00): `Lote` concentra el 42.70 % (S/ 5 290.00 en 5 líneas y 90 unidades), `Animal` el 30.67 % (S/ 3 800.00 en 1 línea) y `Cosecha` el 26.63 % (S/ 3 300.00 en 2 líneas y 9 000 kg).
 
@@ -2077,7 +2078,7 @@ Anotar siempre lo que realmente muestre el plan: si después de crear el índice
 | Alvaro | Consulta 2 – Evolución de ganancia de peso | Índice no agrupado `IX_ControlPeso_Animal_Fecha` sobre `dbo.Control_Peso (id_animal, fecha_pesaje) INCLUDE (peso_registrado)` | 36 → 14 (en `Control_Peso`) | 0 ms → 16 ms | Index Seek + Key Lookup → Index Seek |
 | Mauricio | Consulta 6 – Control de stock actual y alertas de reposición | Índice no agrupado `IX_Kardex_Insumo_Tipo` sobre `dbo.Kardex_Inventario (id_insumo, tipo_movimiento) INCLUDE (cantidad)` | 227 → 12 (en `Kardex_Inventario`) | 15 ms → 0 ms | Clustered Index Scan → Index Seek |
 | Renzo | Consulta 15 – Incidencias abiertas por responsable | Índice no agrupado `IX_Incidencia_Empresa_Estado` sobre `dbo.Incidencia (id_empresa, estado) INCLUDE (id_tipo_incidencia, id_trabajador_responsable, prioridad, fecha_reporte)` | 78 → 4 (en `Incidencia`) | 16 ms → 0 ms | Clustered Index Scan → Index Seek |
-| José | Consulta 16 (variante filtrada por periodo) – Ingresos comerciales por línea de producto | Índices no agrupados cobertores `IX_Venta_Empresa_Estado_Fecha` sobre `dbo.Venta (id_empresa, estado, fecha_venta) INCLUDE (id_cliente, monto_total)` e `IX_DetalleVenta_IdVenta_Linea` sobre `dbo.Detalle_Venta (id_venta) INCLUDE (id_animal, id_lote_animal, id_cosecha, cantidad, precio_unitario)` | *(completar tras captura)* | *(completar tras captura)* | *(completar tras captura)* |
+| José | Consulta 16 (variante filtrada por periodo) – Ingresos comerciales por línea de producto | Índices no agrupados cobertores `IX_Venta_Empresa_Estado_Fecha` sobre `dbo.Venta (id_empresa, estado, fecha_venta) INCLUDE (id_cliente, monto_total)` e `IX_DetalleVenta_IdVenta_Linea` sobre `dbo.Detalle_Venta (id_venta) INCLUDE (id_animal, id_lote_animal, id_cosecha, cantidad, precio_unitario)` | 72 → 14 (en `Detalle_Venta`) y 10 → 2 (en `Venta`) | 0 ms → 0 ms (transcurrido: 51 ms → 42 ms) | Clustered Index Scan (en `Detalle_Venta`) + Key Lookup (en `Venta`) → Index Seek en ambos índices |
 
 ##### Evidencia de la medición
 
@@ -2092,6 +2093,10 @@ Plan de ejecución antes del índice:
 Lecturas y tiempos antes del índice:
 
 ![Estadísticas de la consulta 2 antes del índice](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_medicion2_mensajes_antes.png)
+
+Creación de los índices `IX_Venta_Empresa_Estado_Fecha` e `IX_DetalleVenta_IdVenta_Linea`:
+
+![Creación exitosa de los índices de la consulta 16](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_medicion16_indices_creacion.png)
 
 Plan de ejecución después del índice:
 
@@ -2115,6 +2120,10 @@ Lecturas y tiempos antes del índice:
 
 ![Estadísticas de la consulta 6 antes del índice](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_medicion6_mensajes_antes.png)
 
+Creación de los índices `IX_Venta_Empresa_Estado_Fecha` e `IX_DetalleVenta_IdVenta_Linea`:
+
+![Creación exitosa de los índices de la consulta 16](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_medicion16_indices_creacion.png)
+
 Plan de ejecución después del índice:
 
 ![Plan de ejecución de la consulta 6 después del índice](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_medicion6_plan_despues.png)
@@ -2135,6 +2144,10 @@ Lecturas y tiempos antes del índice:
 
 ![Estadísticas de la consulta 15 antes del índice](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_medicion15_mensajes_antes.jpg)
 
+Creación de los índices `IX_Venta_Empresa_Estado_Fecha` e `IX_DetalleVenta_IdVenta_Linea`:
+
+![Creación exitosa de los índices de la consulta 16](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_medicion16_indices_creacion.png)
+
 Plan de ejecución después del índice:
 
 ![Plan de ejecución de la consulta 15 después del índice](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_medicion15_plan_despues.jpg)
@@ -2145,25 +2158,29 @@ Lecturas y tiempos después del índice:
 
 Antes del índice, SQL Server recorría toda la tabla `Incidencia` (*Clustered Index Scan*, 78 lecturas lógicas y 16 ms de CPU) para filtrar las incidencias no cerradas de la empresa 1. Al crear el índice cubriente `IX_Incidencia_Empresa_Estado` (que incluye `id_tipo_incidencia`, `id_trabajador_responsable`, `prioridad` y `fecha_reporte`), pasa a usar *Index Seek* sin necesidad de *Key Lookup*: las lecturas lógicas en `Incidencia` bajan de 78 a 4 (95 % menos) y el tiempo de CPU baja de 16 ms a 0 ms.
 
-**José – Consulta 16 (variante filtrada por periodo). Ingresos comerciales por línea de producto** (en `AgriTechDB_Masiva`)
+**José – Consulta 16 (variante filtrada por periodo). Ingresos comerciales por línea de producto** (en `AgriTechDB_Masiva`, con 10 000 líneas en `Detalle_Venta`)
 
 Plan de ejecución antes del índice:
 
-> *Espacio reservado para la captura del plan de ejecución antes de crear los índices.*
+![Plan de ejecución de la consulta 16 antes del índice](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_medicion16_plan_antes.png)
 
 Lecturas y tiempos antes del índice:
 
-> *Espacio reservado para la captura de la pestaña Mensajes (`SET STATISTICS IO, TIME`) antes de crear los índices.*
+![Estadísticas de la consulta 16 antes del índice](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_medicion16_mensajes_antes.png)
+
+Creación de los índices `IX_Venta_Empresa_Estado_Fecha` e `IX_DetalleVenta_IdVenta_Linea`:
+
+![Creación exitosa de los índices de la consulta 16](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_medicion16_indices_creacion.png)
 
 Plan de ejecución después del índice:
 
-> *Espacio reservado para la captura del plan de ejecución después de crear `IX_Venta_Empresa_Estado_Fecha` e `IX_DetalleVenta_IdVenta_Linea`.*
+![Plan de ejecución de la consulta 16 después del índice](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_medicion16_plan_despues.png)
 
 Lecturas y tiempos después del índice:
 
-> *Espacio reservado para la captura de la pestaña Mensajes (`SET STATISTICS IO, TIME`) después de crear los índices.*
+![Estadísticas de la consulta 16 después del índice](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_medicion16_mensajes_despues.png)
 
-> *Espacio reservado para la interpretación comparativa de lecturas lógicas, CPU y cambio de operador (Scan/Key Lookup → Index Seek) una vez registradas las capturas.*
+Antes de crear los índices, SQL Server recorría las 10 000 filas completas de `Detalle_Venta` mediante un *Clustered Index Scan* (39 % del costo del plan, 72 lecturas lógicas), además de efectuar un *Key Lookup* sobre `Venta` (10 lecturas lógicas) y sugerir explícitamente un índice faltante sobre `Detalle_Venta (id_venta)` con un impacto estimado de 76,01 %. Al crear `IX_Venta_Empresa_Estado_Fecha` e `IX_DetalleVenta_IdVenta_Linea`, ambas tablas pasan a usar *Index Seek*: las lecturas lógicas en `Detalle_Venta` bajan de **72 a 14** (80,6 % menos) y en `Venta` bajan de **10 a 2** (80,0 % menos), reduciendo el total de **82 a 16 lecturas lógicas** y el tiempo transcurrido de **51 ms a 42 ms**. Como detalle del plan posterior, al ser `subtotal` una columna calculada `PERSISTED`, SQL Server realiza un *Key Lookup* puntual sobre las 4 filas filtradas para leer el valor persistido en `Detalle_Venta` en lugar de leer todo el clúster.
 
 ---
 
@@ -2280,21 +2297,21 @@ Siete incidencias cumplen al menos una condición: dos tienen 4 o más comentari
 
 **Consulta 10. Evolución diaria de ventas por empresa en un rango de fechas**
 
-> *Espacio reservado para la captura de pantalla de la Consulta 10 en MongoDB Compass.*
+![Resultado de la consulta NoSQL 10](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_consulta_nosql10.png)
 
 Devuelve los 75 snapshots diarios de la empresa 1 del 01/10/2026 al 14/12/2026 con fecha convertida a `America/Lima`, mostrando la evolución diaria junto con el nivel de riesgo y resaltando los días con facturación registrada: 16/10/2026 (S/ 800), 17/10/2026 (S/ 1 200), 28/11/2026 (S/ 4 850) y 06/12/2026 (S/ 3 000 pendiente).
 
 **Consulta 11. Productos más vendidos en los reportes**
 
-![Resultado de la consulta NoSQL 11](Capitulo_4_Implementacion_de_base_de_datos/imagenes/j-mongo-2.png)
+![Resultado de la consulta NoSQL 11](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_consulta_nosql11.png)
 
 Agrupa únicamente los comprobantes con estado `"Pagado"` (excluyendo la factura pendiente `F001-000121`) y ordena los cinco productos comercializados por ingreso: `Vacuno Holstein` (`Animal`, S/ 3 800, 1 unidad), `Cuy de engorde` (`Lote`, S/ 3 390, 85 unidades en 4 apariciones), `Avena Forrajera` (`Cosecha`, S/ 2 100, 6 000 kg), `Ovino Corriedale` (`Lote`, S/ 1 900, 5 unidades) y `Alfalfa` (`Cosecha`, S/ 1 200, 3 000 kg), totalizando S/ 12 390 al igual que SQL Server.
 
 **Consulta 12. Días con alertas críticas por encima de un umbral**
 
-![Resultado de la consulta NoSQL 12 (inicio)](Capitulo_4_Implementacion_de_base_de_datos/imagenes/j-mongo-1.png)
+![Resultado de la consulta NoSQL 12 (inicio)](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_consulta_nosql12.png)
 
-![Resultado de la consulta NoSQL 12 (cierre)](Capitulo_4_Implementacion_de_base_de_datos/imagenes/j-mongo-3.png)
+![Resultado de la consulta NoSQL 12 (cierre)](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_consulta_nosql12_cierre.png)
 
 Lista todos los reportes diarios con al menos una alerta crítica (`indicadores.alertas_criticas >= 1`), encabezados por la empresa 1 entre el 01/12/2026 y el 14/12/2026 con 2 alertas críticas simultáneas (brote sanitario y consanguinidad) y `nivel_riesgo: "Alto"`, además de los días con 1 alerta crítica en las tres empresas.
 
@@ -2326,7 +2343,7 @@ Cada integrante ejecuta una misma consulta en ambos motores, sobre los mismos da
 | Alvaro | Sí | 320 ms | 81 ms | MongoDB (unas 4 veces) |
 | Mauricio | Sí | 28 ms | 45 ms | SQL Server (unas 1.6 veces) |
 | Renzo | Sí | 3 ms | 2 ms | MongoDB (1 ms de diferencia; empate técnico) |
-| José | Sí | *(pendiente pestaña Mensajes; `< 1 s` en SSMS)* | 296 ms | *(pendiente tiempos SQL en ms)* |
+| José | Sí | 73 ms | 296 ms | SQL Server (unas 4 veces) |
 
 #### A. Alvaro – Ganancia de peso promedio por raza
 
@@ -2412,22 +2429,22 @@ La consulta agrupa todas las ventas con estado `Pagado` por tipo de producto (`L
 
 ##### Evidencia de ejecución
 
-Resultado en SQL Server:
+Resultado y tiempo en SQL Server:
 
-![Ventas pagadas por tipo de producto en SQL Server](Capitulo_4_Implementacion_de_base_de_datos/imagenes/j-com-sql.png)
+![Ventas pagadas por tipo de producto en SQL Server](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_comparativa_ventas_sql_resultado.png)
 
-> *Espacio reservado para la captura de la pestaña Mensajes (`SET STATISTICS TIME ON`) de las 6 ejecuciones en SSMS.*
+![Tiempo de ventas pagadas por tipo de producto en SQL Server](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_comparativa_ventas_sql_tiempo.png)
 
 Resultado y tiempos en MongoDB:
 
-![Ventas pagadas por tipo de producto en MongoDB](Capitulo_4_Implementacion_de_base_de_datos/imagenes/j-com-mongo.png)
+![Ventas pagadas por tipo de producto en MongoDB](Capitulo_4_Implementacion_de_base_de_datos/imagenes/evidencia_comparativa_ventas_mongodb.png)
 
-| Motor | Tiempos de las 6 ejecuciones (ms) | Mediana sin la primera |
+| Motor | Tiempos registrados (ms) | Tiempo representativo |
 | :--- | :--- | :---: |
-| SQL Server | *(pendiente de captura de pestaña Mensajes; barra de estado `00:00:00`)* | ***(pendiente)*** |
-| MongoDB | 316, 296, 303, 284, 294, 334 | **296 ms** |
+| SQL Server | 73 (medición `SET STATISTICS TIME ON`) | **73 ms** |
+| MongoDB | 316, 296, 303, 284, 294, 334 (mediana sin la 1.ª) | **296 ms** |
 
-**Conclusión.** Ambos motores devuelven exactamente el mismo resultado (`Lote`: 5 000 líneas y S/ 5 290 000.00; `Animal`: 1 000 líneas y S/ 3 800 000.00; `Cosecha`: 2 000 líneas y S/ 3 300 000.00; total S/ 12 390 000.00). En MongoDB, la mediana sobre `AgriTechNoSQL_Masiva` es de **296 ms** porque el pipeline debe recorrer los 225 000 documentos diarios de `reportes_diarios` y aplicar doble `$unwind` sobre `ventas.comprobantes` y `productos` para agregar únicamente los días que contienen ventas pagadas. En SQL Server, las tablas transaccionales `Venta` y `Detalle_Venta` son significativamente más compactas y están orientadas específicamente a la agregación relacional (completando en menos de 1 s en la vista de resultados de SSMS, pendiente de registrar los milisegundos exactos de `SET STATISTICS TIME ON`).
+**Conclusión.** Ambos motores devuelven exactamente el mismo resultado (`Lote`: 5 000 líneas y S/ 5 290 000.00; `Animal`: 1 000 líneas y S/ 3 800 000.00; `Cosecha`: 2 000 líneas y S/ 3 300 000.00; total S/ 12 390 000.00). SQL Server es unas **4 veces más rápido** (**73 ms** frente a la mediana de **296 ms** en MongoDB): las tablas transaccionales `Venta` y `Detalle_Venta` permiten agregar directamente las ventas pagadas con filas compactas, mientras que MongoDB debe recorrer los 225 000 documentos diarios de `reportes_diarios` y aplicar doble `$unwind` sobre `ventas.comprobantes` y `productos`. Para agregaciones analíticas sobre transacciones normalizadas conviene SQL Server.
 
 # Conclusiones
 
@@ -2443,7 +2460,7 @@ Resultado y tiempos en MongoDB:
 
 4. **Medir antes de optimizar mejora las consultas.** El análisis de los planes de ejecución en la base con datos masivos permitió proponer índices no agrupados según lo que mostraba cada plan. En las consultas medidas, las lecturas lógicas bajaron de 227 a 12 y de 78 a 4, y el plan pasó de *Clustered Index Scan* a *Index Seek*. En la consulta de ganancia de peso, las lecturas bajaron de 36 a 14 al eliminar el *Key Lookup*.
 
-5. **Ningún motor es superior en todos los casos.** En la comparación con los mismos datos, MongoDB fue unas 4 veces más rápido en la ganancia de peso por raza (81 ms frente a 320 ms), porque el documento ya guarda los pesajes y el resumen calculado. SQL Server fue más rápido en la pérdida por tipo de siniestro (28 ms frente a 45 ms), y en las incidencias abiertas por prioridad ambos tuvieron prácticamente el mismo tiempo. El rendimiento depende de cómo se modelan los datos para cada consulta, más que del motor.
+5. **Ningún motor es superior en todos los casos.** En la comparación con los mismos datos, MongoDB fue unas 4 veces más rápido en la ganancia de peso por raza (81 ms frente a 320 ms), porque el documento ya guarda los pesajes y el resumen calculado. SQL Server fue más rápido en la pérdida por tipo de siniestro (28 ms frente a 45 ms) y unas 4 veces más rápido en las ventas pagadas por tipo de producto (73 ms frente a 296 ms en MongoDB, al agregar tablas compactas frente al doble `$unwind` sobre 225 000 documentos diarios), mientras que en las incidencias abiertas por prioridad ambos tuvieron prácticamente el mismo tiempo (2 ms frente a 3 ms). El rendimiento depende de cómo se modelan los datos para cada consulta, más que del motor.
 
 6. **La arquitectura híbrida es adecuada para AgriTech.** SQL Server se mantiene como fuente principal de las transacciones (ventas, inventario, reproducción y sanidad), y MongoDB, como apoyo para historiales, bitácoras, incidencias y reportes. Así, el productor puede pasar de los cuadernos a un sistema que controla la consanguinidad, la trazabilidad de insumos y las alertas diarias.
 
